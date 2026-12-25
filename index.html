@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>鷹狩り</title>
+<meta name="description" content="放した鷹が、戻ってくるとは限らない。空へ放した鷹を腕へ呼び戻す、1回1分ほどの3Dゲーム。">
+<meta name="theme-color" content="#3c7ba3">
+<meta property="og:type" content="website">
+<meta property="og:title" content="鷹狩り / Falcon, Come Home">
+<meta property="og:description" content="放した鷹が、戻ってくるとは限らない。">
+<meta property="og:url" content="https://techgymjp.github.io/takagari/">
+<meta property="og:image" content="https://techgymjp.github.io/takagari/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css">
+<link rel="modulepreload" href="vendor/three.min.js">
+</head>
+<body data-screen="title">
+<canvas id="view"></canvas>
+
+<div id="hud"><span id="clock" dir="ltr"></span></div>
+<button id="sound" class="round" type="button" data-a="sound" aria-pressed="true">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path class="on" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>
+</button>
+
+<main id="title">
+  <h1 data-t="title">鷹狩り</h1>
+  <div class="menu">
+    <button id="start" class="main" type="button" disabled data-t="loading">準備中…</button>
+    <button id="howBtn" type="button" data-t="how">遊び方</button>
+    <select id="lang" data-a="lang"></select>
+  </div>
+</main>
+
+<section id="how" role="dialog" aria-modal="true" aria-labelledby="howT" hidden>
+  <div class="sheet">
+    <h2 id="howT" data-t="how">遊び方</h2>
+    <ol id="steps"></ol>
+    <button id="howClose" class="main" type="button" data-t="close">とじる</button>
+  </div>
+</section>
+
+<section id="result" aria-live="polite" hidden>
+  <p data-t="time">腕に戻るまで</p>
+  <p id="score"></p>
+  <p id="best"></p>
+  <button id="again" class="main" type="button" data-t="again">もう1回</button>
+  <div class="row">
+    <button id="share" type="button" data-t="share">シェア</button>
+    <button id="home" type="button" data-t="home">タイトルへ</button>
+  </div>
+  <div id="shareAlt" class="row" hidden>
+    <a id="sx" target="_blank" rel="noopener">X</a>
+    <a id="sl" target="_blank" rel="noopener">LINE</a>
+    <button id="sc" type="button" data-t="copy">コピー</button>
+  </div>
+</section>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
