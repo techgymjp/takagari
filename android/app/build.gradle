@@ -1,0 +1,45 @@
+plugins { id 'com.android.application' }
+
+// ウェブ版と同じファイルをアプリの中へ入れる。二重に管理しない
+def www = layout.buildDirectory.dir('www')
+def copyWww = tasks.register('copyWww', Sync) {
+    from(rootDir.parentFile) { include 'index.html', 'privacy.html', 'icon.svg', 'css/**', 'js/**', 'vendor/**', 'img/**', 'manifest.webmanifest' }
+    into www.map { it.dir('www') }
+}
+def env = System.getenv()
+
+android {
+    namespace 'jp.techgym.takagari'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'jp.techgym.takagari'
+        minSdk 26
+        targetSdk 36
+        versionCode((env.VERSION_CODE ?: '1') as int)
+        versionName '1.0.0'
+    }
+    // 鍵はリポジトリに置かない。GitHubのSecretsから渡された時だけ署名する
+    signingConfigs {
+        release {
+            if (env.KEYSTORE_FILE) {
+                storeFile file(env.KEYSTORE_FILE)
+                storePassword env.KEYSTORE_PASSWORD
+                keyAlias env.KEY_ALIAS
+                keyPassword env.KEY_PASSWORD
+            }
+        }
+    }
+    buildTypes {
+        debug { applicationIdSuffix '.test' }
+        release { minifyEnabled false; if (env.KEYSTORE_FILE) signingConfig signingConfigs.release }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    sourceSets.main.assets.srcDir(www)
+}
+tasks.named('preBuild') { dependsOn copyWww }
+
+dependencies {
+    implementation 'androidx.activity:activity:1.10.1'
+    implementation 'androidx.webkit:webkit:1.14.0'
+    implementation 'androidx.core:core:1.16.0'
+}

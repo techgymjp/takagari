@@ -1,0 +1,16 @@
+{
+  "id": "/takagari/",
+  "name": "鷹狩り / Falcon, Come Home",
+  "short_name": "鷹狩り",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#6fa3bd",
+  "theme_color": "#3c7ba3",
+  "icons": [
+    { "src": "img/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "img/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

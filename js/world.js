@@ -82,7 +82,7 @@ export function createWorld(scene, low) {
     }
   }
   const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(gp, 3)); gg.setAttribute('color', new THREE.Float32BufferAttribute(gc, 3));
-  const grassM = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }); scene.add(new THREE.Mesh(gg, grassM));
+  const grassM = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }); const grass = new THREE.Mesh(gg, grassM); scene.add(grass);
 
   const hemi = new THREE.HemisphereLight(0xc4d8ec, 0xe0a878, 1.75); scene.add(hemi);
   const dl = new THREE.DirectionalLight(0xffdcae, 2.7); dl.position.set(9, 6, 3.5); scene.add(dl);
@@ -110,7 +110,9 @@ export function createWorld(scene, low) {
     dl.color.setRGB(...a.light.map((v, j) => mix(v, b.light[j], u))); dl.intensity = mix(a.lp, b.lp, u); hemi.intensity = mix(a.hp, b.hp, u); shadow.material.opacity = mix(a.sh, b.sh, u);
   }
   setTime(0);
-  return { shadow, setTime };
+  // 弱い端末では、草を減らし、砂の細かな模様を省く
+  const lite = () => { gg.setDrawRange(0, Math.floor(gg.attributes.position.count / 3 / 3) * 3); sandT.anisotropy = 1; sandT.needsUpdate = true; };
+  return { shadow, setTime, lite };
 }
 
 /* ---------- 鷹匠。衣装は飾りのない無地にする ---------- */
