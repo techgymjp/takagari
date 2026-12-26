@@ -3,6 +3,15 @@
 // steps: [放す（スマホ）, 放す（PC）, 昇る, 急降下, 笛（スマホ）, 笛（PC）, 笛の効き目, 離れる, 点]
 const T = {
 "ja": {
+  kinds: ["若いハヤブサ","年長のハヤブサ","白いシロハヤブサ"],
+  traits: ["速く昇るが、すぐ遠くへ行きたがる","昇るのは遅いが、こちらをよく見る","力強く、広くつかむ。笛を間違えると、しばらく向かない"],
+  bond: "なつき",
+  daily: "今日の空",
+  done: "今日はもう飛びました。次の空は、また明日。",
+  stepBond: "腕に戻るたびに鷹がなつき、こちらを見る時間が長くなります。",
+  stepDaily: "「今日の空」は、その日の全員が同じ鷹、同じ風、同じ獲物で飛びます。1日1回です。急降下は、矢印の向きに風で流されます。",
+  prevB: "前の鷹",
+  nextB: "次の鷹",
   n: "日本語",
   title: "鷹狩り",
   start: "はじめる",
@@ -40,6 +49,15 @@ const T = {
   ]
 },
 "en": {
+  kinds: ["Young peregrine","Elder peregrine","White gyrfalcon"],
+  traits: ["Climbs fast, but soon longs to wander","Climbs slowly, but looks to you often","Powerful, with a wide grasp. Whistle wrongly and it ignores you for a while"],
+  bond: "Bond",
+  daily: "Today’s sky",
+  done: "You have already flown today. A new sky opens tomorrow.",
+  stepBond: "Each return deepens your falcon’s bond, and it looks at you for longer.",
+  stepDaily: "In Today’s sky, everyone that day flies the same falcon with the same wind and birds, once a day. The wind carries the dive in the direction of the arrow.",
+  prevB: "Previous falcon",
+  nextB: "Next falcon",
   n: "English",
   title: "Falcon, Come Home",
   start: "Start",
@@ -77,6 +95,15 @@ const T = {
   ]
 },
 "es": {
+  kinds: ["Halcón peregrino joven","Halcón peregrino veterano","Halcón gerifalte blanco"],
+  traits: ["Sube rápido, pero pronto quiere alejarse","Sube despacio, pero te mira a menudo","Potente y de gran alcance. Si silbas mal, te ignora un rato"],
+  bond: "Vínculo",
+  daily: "El cielo de hoy",
+  done: "Hoy ya has volado. Mañana habrá un cielo nuevo.",
+  stepBond: "Cada regreso refuerza el vínculo y el halcón te mira durante más tiempo.",
+  stepDaily: "En El cielo de hoy, todos vuelan ese día con el mismo halcón, el mismo viento y las mismas aves, una vez al día. El viento desvía el picado en la dirección de la flecha.",
+  prevB: "Halcón anterior",
+  nextB: "Halcón siguiente",
   n: "Español",
   title: "Halcón, vuelve a casa",
   start: "Empezar",
@@ -114,6 +141,15 @@ const T = {
   ]
 },
 "pt": {
+  kinds: ["Falcão-peregrino jovem","Falcão-peregrino veterano","Falcão-gerifalte branco"],
+  traits: ["Sobe rápido, mas logo quer ir longe","Sobe devagar, mas olha muito para você","Forte e de grande alcance. Se você assobiar errado, ele o ignora por um tempo"],
+  bond: "Vínculo",
+  daily: "O céu de hoje",
+  done: "Você já voou hoje. Amanhã haverá um novo céu.",
+  stepBond: "Cada retorno fortalece o vínculo, e o falcão olha para você por mais tempo.",
+  stepDaily: "Em O céu de hoje, todos voam naquele dia com o mesmo falcão, o mesmo vento e as mesmas aves, uma vez por dia. O vento desvia o mergulho na direção da seta.",
+  prevB: "Falcão anterior",
+  nextB: "Próximo falcão",
   n: "Português",
   title: "Falcão, volte para casa",
   start: "Começar",
@@ -151,6 +187,15 @@ const T = {
   ]
 },
 "de": {
+  kinds: ["Junger Wanderfalke","Alter Wanderfalke","Weißer Gerfalke"],
+  traits: ["Steigt schnell, will aber bald in die Ferne","Steigt langsam, schaut aber oft zu dir","Kräftig, mit weitem Griff. Pfeifst du falsch, beachtet er dich eine Weile nicht"],
+  bond: "Vertrauen",
+  daily: "Himmel des Tages",
+  done: "Heute bist du schon geflogen. Morgen gibt es einen neuen Himmel.",
+  stepBond: "Mit jeder Rückkehr wächst das Vertrauen, und der Falke schaut dich länger an.",
+  stepDaily: "Beim Himmel des Tages fliegen an diesem Tag alle mit demselben Falken, demselben Wind und denselben Vögeln, einmal am Tag. Der Wind treibt den Sturzflug in Pfeilrichtung ab.",
+  prevB: "Voriger Falke",
+  nextB: "Nächster Falke",
   n: "Deutsch",
   title: "Falke, komm zurück",
   start: "Start",
@@ -188,6 +233,15 @@ const T = {
   ]
 },
 "fr": {
+  kinds: ["Jeune faucon pèlerin","Vieux faucon pèlerin","Faucon gerfaut blanc"],
+  traits: ["Monte vite, mais veut bientôt partir au loin","Monte lentement, mais vous regarde souvent","Puissant, avec une large prise. Sifflez mal et il vous ignore un moment"],
+  bond: "Lien",
+  daily: "Le ciel du jour",
+  done: "Vous avez déjà volé aujourd’hui. Un nouveau ciel vous attend demain.",
+  stepBond: "Chaque retour renforce le lien, et le faucon vous regarde plus longtemps.",
+  stepDaily: "Dans Le ciel du jour, tout le monde vole ce jour-là avec le même faucon, le même vent et les mêmes oiseaux, une fois par jour. Le vent dévie le piqué dans le sens de la flèche.",
+  prevB: "Faucon précédent",
+  nextB: "Faucon suivant",
   n: "Français",
   title: "Faucon, reviens",
   start: "Commencer",
@@ -225,6 +279,15 @@ const T = {
   ]
 },
 "it": {
+  kinds: ["Giovane falco pellegrino","Vecchio falco pellegrino","Girfalco bianco"],
+  traits: ["Sale in fretta, ma presto vuole andare lontano","Sale piano, ma ti guarda spesso","Potente e dalla presa ampia. Se fischi male, ti ignora per un po’"],
+  bond: "Legame",
+  daily: "Il cielo di oggi",
+  done: "Oggi hai già volato. Domani ci sarà un nuovo cielo.",
+  stepBond: "Ogni ritorno rafforza il legame e il falco ti guarda più a lungo.",
+  stepDaily: "Nel Cielo di oggi, quel giorno tutti volano con lo stesso falco, lo stesso vento e gli stessi uccelli, una volta al giorno. Il vento sposta la picchiata nella direzione della freccia.",
+  prevB: "Falco precedente",
+  nextB: "Falco successivo",
   n: "Italiano",
   title: "Falco, torna da me",
   start: "Inizia",
@@ -262,6 +325,15 @@ const T = {
   ]
 },
 "ko": {
+  kinds: ["어린 매","나이 든 매","흰매"],
+  traits: ["빨리 올라가지만 금세 멀리 가고 싶어 한다","천천히 올라가지만 이쪽을 오래 본다","힘이 세고 넓게 잡는다. 휘파람을 잘못 불면 한동안 보지 않는다"],
+  bond: "친밀도",
+  daily: "오늘의 하늘",
+  done: "오늘은 이미 날았습니다. 다음 하늘은 내일 열립니다.",
+  stepBond: "팔로 돌아올 때마다 매와 친해져 이쪽을 보는 시간이 길어집니다.",
+  stepDaily: "‘오늘의 하늘’에서는 그날 모두가 같은 매, 같은 바람, 같은 새로 하루 한 번 납니다. 급강하는 화살표 방향으로 바람에 밀립니다.",
+  prevB: "이전 매",
+  nextB: "다음 매",
   n: "한국어",
   title: "매야, 돌아와",
   start: "시작",
@@ -299,6 +371,15 @@ const T = {
   ]
 },
 "zh-Hant": {
+  kinds: ["年輕的遊隼","年長的遊隼","白色的矛隼"],
+  traits: ["爬升很快，但很快就想飛遠","爬升較慢，但常常看著你","強而有力，抓捕範圍大。吹錯哨，牠會有一陣子不理你"],
+  bond: "親密度",
+  daily: "今日天空",
+  done: "今天已經飛過了。明天會有新的天空。",
+  stepBond: "每次回到手臂，獵鷹都會與你更親近，看向你的時間也更長。",
+  stepDaily: "「今日天空」中，當天所有人都用同一隻獵鷹、同樣的風和獵物，每天一次。俯衝會順著箭頭方向被風吹偏。",
+  prevB: "上一隻",
+  nextB: "下一隻",
   n: "繁體中文",
   title: "獵鷹歸來",
   start: "開始",
@@ -336,6 +417,15 @@ const T = {
   ]
 },
 "id": {
+  kinds: ["Alap-alap kawah muda","Alap-alap kawah tua","Alap-alap gyr putih"],
+  traits: ["Naik cepat, tetapi segera ingin pergi jauh","Naik perlahan, tetapi sering menatapmu","Kuat dengan jangkauan luas. Jika salah bersiul, ia mengabaikanmu sejenak"],
+  bond: "Keakraban",
+  daily: "Langit hari ini",
+  done: "Kamu sudah terbang hari ini. Langit baru hadir besok.",
+  stepBond: "Setiap kali kembali, elang makin akrab dan menatapmu lebih lama.",
+  stepDaily: "Di Langit hari ini, semua orang pada hari itu terbang dengan elang, angin, dan burung yang sama, sekali sehari. Angin menggeser tukikan ke arah panah.",
+  prevB: "Elang sebelumnya",
+  nextB: "Elang berikutnya",
   n: "Bahasa Indonesia",
   title: "Elang, Pulanglah",
   start: "Mulai",
@@ -373,6 +463,15 @@ const T = {
   ]
 },
 "ru": {
+  kinds: ["Молодой сапсан","Старый сапсан","Белый кречет"],
+  traits: ["Быстро набирает высоту, но скоро рвётся вдаль","Поднимается медленно, но часто смотрит на вас","Сильный, с широким захватом. Если свистнуть не вовремя, какое-то время не смотрит"],
+  bond: "Доверие",
+  daily: "Небо дня",
+  done: "Сегодня вы уже летали. Завтра будет новое небо.",
+  stepBond: "С каждым возвращением доверие растёт, и сокол смотрит на вас дольше.",
+  stepDaily: "В режиме «Небо дня» у всех в этот день один и тот же сокол, ветер и птицы. Один раз в день. Ветер сносит пике по направлению стрелки.",
+  prevB: "Предыдущий сокол",
+  nextB: "Следующий сокол",
   n: "Русский",
   title: "Сокол, вернись",
   start: "Начать",
@@ -410,6 +509,15 @@ const T = {
   ]
 },
 "vi": {
+  kinds: ["Cắt lớn non","Cắt lớn già","Cắt Bắc Cực trắng"],
+  traits: ["Bay lên nhanh, nhưng sớm muốn đi xa","Bay lên chậm, nhưng hay nhìn về phía bạn","Mạnh mẽ, tầm bắt rộng. Huýt sáo sai lúc, nó sẽ lờ bạn đi một lúc"],
+  bond: "Gắn bó",
+  daily: "Bầu trời hôm nay",
+  done: "Hôm nay bạn đã bay rồi. Ngày mai sẽ có bầu trời mới.",
+  stepBond: "Mỗi lần trở về, chim ưng gắn bó hơn và nhìn bạn lâu hơn.",
+  stepDaily: "Trong Bầu trời hôm nay, mọi người trong ngày đó bay với cùng một chim ưng, cùng gió và cùng con mồi, mỗi ngày một lần. Gió đẩy cú bổ nhào theo hướng mũi tên.",
+  prevB: "Chim trước",
+  nextB: "Chim sau",
   n: "Tiếng Việt",
   title: "Chim ưng, về đây",
   start: "Bắt đầu",
@@ -447,6 +555,15 @@ const T = {
   ]
 },
 "tr": {
+  kinds: ["Genç gökdoğan","Yaşlı gökdoğan","Beyaz sungur"],
+  traits: ["Hızlı yükselir ama çabuk uzaklaşmak ister","Yavaş yükselir ama sana sık bakar","Güçlüdür, geniş alandan yakalar. Yanlış ıslık çalarsan bir süre bakmaz"],
+  bond: "Bağ",
+  daily: "Bugünün gökyüzü",
+  done: "Bugün zaten uçtun. Yarın yeni bir gökyüzü var.",
+  stepBond: "Her dönüşte bağınız güçlenir ve şahin sana daha uzun bakar.",
+  stepDaily: "Bugünün gökyüzünde o gün herkes aynı kuş, aynı rüzgâr ve aynı avla günde bir kez uçar. Rüzgâr dalışı ok yönünde sürükler.",
+  prevB: "Önceki kuş",
+  nextB: "Sonraki kuş",
   n: "Türkçe",
   title: "Şahinim, Geri Dön",
   start: "Başla",
@@ -484,6 +601,15 @@ const T = {
   ]
 },
 "th": {
+  kinds: ["เหยี่ยวเพเรกรินวัยเยาว์","เหยี่ยวเพเรกรินอาวุโส","เหยี่ยวไจร์สีขาว"],
+  traits: ["บินขึ้นเร็ว แต่ไม่นานก็อยากไปไกล","บินขึ้นช้า แต่มองมาที่คุณบ่อย","ทรงพลังและจับได้กว้าง ถ้าเป่านกหวีดผิดจังหวะ จะไม่มองสักพัก"],
+  bond: "ความผูกพัน",
+  daily: "ท้องฟ้าวันนี้",
+  done: "วันนี้คุณบินไปแล้ว พรุ่งนี้จะมีท้องฟ้าใหม่",
+  stepBond: "ทุกครั้งที่กลับมา เหยี่ยวจะผูกพันมากขึ้นและมองคุณนานขึ้น",
+  stepDaily: "ใน “ท้องฟ้าวันนี้” ทุกคนในวันนั้นจะได้เหยี่ยว ลม และเหยื่อเดียวกัน วันละครั้ง ลมจะพัดการโฉบให้เบี่ยงไปตามทิศของลูกศร",
+  prevB: "เหยี่ยวตัวก่อนหน้า",
+  nextB: "เหยี่ยวตัวถัดไป",
   n: "ไทย",
   title: "เหยี่ยวเอ๋ย กลับมา",
   start: "เริ่ม",
@@ -521,6 +647,15 @@ const T = {
   ]
 },
 "ar": {
+  kinds: ["شاهين فتيّ","شاهين متمرّس","صقر جير أبيض"],
+  traits: ["يرتفع بسرعة، لكنه سرعان ما يرغب في الابتعاد","يرتفع ببطء، لكنه ينظر إليك كثيرًا","قوي وواسع القبضة. إذا صفرت في غير وقته تجاهلك قليلًا"],
+  bond: "الألفة",
+  daily: "سماء اليوم",
+  done: "لقد أطلقت صقرك اليوم. غدًا سماء جديدة.",
+  stepBond: "مع كل عودة تزداد الألفة، وينظر إليك الصقر مدة أطول.",
+  stepDaily: "في «سماء اليوم» يحصل الجميع في ذلك اليوم على الصقر نفسه والريح نفسها والطرائد نفسها، مرة واحدة يوميًا. تدفع الريح الانقضاض في اتجاه السهم.",
+  prevB: "الصقر السابق",
+  nextB: "الصقر التالي",
   n: "العربية",
   rtl: 1,
   title: "عُد يا صقري",
@@ -559,6 +694,15 @@ const T = {
   ]
 },
 "hi": {
+  kinds: ["युवा शाहीन","अनुभवी शाहीन","सफ़ेद जिरफ़ाल्कन"],
+  traits: ["तेज़ी से चढ़ता है, पर जल्दी दूर जाना चाहता है","धीरे चढ़ता है, पर अक्सर आपकी ओर देखता है","ताकतवर, चौड़ी पकड़। गलत समय सीटी बजाई तो कुछ देर अनदेखा करता है"],
+  bond: "लगाव",
+  daily: "आज का आसमान",
+  done: "आज आप उड़ान भर चुके हैं। नया आसमान कल मिलेगा।",
+  stepBond: "हर वापसी से बाज़ का लगाव बढ़ता है और वह आपको ज़्यादा देर देखता है।",
+  stepDaily: "“आज का आसमान” में उस दिन सबको वही बाज़, वही हवा और वही शिकार मिलते हैं, दिन में एक बार। हवा गोते को तीर की दिशा में बहा ले जाती है।",
+  prevB: "पिछला बाज़",
+  nextB: "अगला बाज़",
   n: "हिन्दी",
   title: "लौट आ, मेरे बाज़",
   start: "शुरू करें",
@@ -596,6 +740,15 @@ const T = {
   ]
 },
 "bn": {
+  kinds: ["তরুণ পেরেগ্রিন","প্রবীণ পেরেগ্রিন","সাদা জারফ্যালকন"],
+  traits: ["দ্রুত ওঠে, কিন্তু শিগগিরই দূরে যেতে চায়","ধীরে ওঠে, কিন্তু প্রায়ই আপনার দিকে তাকায়","শক্তিশালী, অনেকটা জায়গা জুড়ে ধরে। ভুল সময়ে শিস দিলে কিছুক্ষণ তাকায় না"],
+  bond: "টান",
+  daily: "আজকের আকাশ",
+  done: "আজ আপনি উড়িয়ে ফেলেছেন। কাল নতুন আকাশ আসবে।",
+  stepBond: "প্রতিবার ফিরলে বাজপাখির টান বাড়ে এবং সে আপনার দিকে বেশিক্ষণ তাকায়।",
+  stepDaily: "“আজকের আকাশ”-এ সেদিন সবাই একই বাজপাখি, একই বাতাস ও একই শিকার পায়, দিনে একবার। বাতাস ঝাঁপকে তীরের দিকে সরিয়ে দেয়।",
+  prevB: "আগের বাজপাখি",
+  nextB: "পরের বাজপাখি",
   n: "বাংলা",
   title: "ফিরে আয়, বাজপাখি",
   start: "শুরু করুন",
@@ -633,6 +786,15 @@ const T = {
   ]
 },
 "ur": {
+  kinds: ["نوجوان شاہین","تجربہ کار شاہین","سفید جیر فالکن"],
+  traits: ["تیزی سے اوپر جاتا ہے، مگر جلد دور جانا چاہتا ہے","آہستہ اوپر جاتا ہے، مگر اکثر آپ کی طرف دیکھتا ہے","طاقتور اور وسیع پکڑ والا۔ غلط وقت پر سیٹی بجائیں تو کچھ دیر نہیں دیکھتا"],
+  bond: "انسیت",
+  daily: "آج کا آسمان",
+  done: "آپ آج اڑان بھر چکے ہیں۔ نیا آسمان کل ملے گا۔",
+  stepBond: "ہر واپسی سے باز کی انسیت بڑھتی ہے اور وہ آپ کو زیادہ دیر دیکھتا ہے۔",
+  stepDaily: "”آج کا آسمان“ میں اس دن سب کو وہی باز، وہی ہوا اور وہی شکار ملتے ہیں، دن میں ایک بار۔ ہوا جھپٹ کو تیر کی سمت میں بہا لے جاتی ہے۔",
+  prevB: "پچھلا باز",
+  nextB: "اگلا باز",
   n: "اردو",
   rtl: 1,
   title: "لوٹ آ، میرے باز",
@@ -671,6 +833,15 @@ const T = {
   ]
 },
 "sw": {
+  kinds: ["Kipanga mchanga","Kipanga mzoefu","Kipanga mweupe wa kaskazini"],
+  traits: ["Hupanda haraka, lakini hutaka kwenda mbali mapema","Hupanda polepole, lakini hukutazama mara nyingi","Ana nguvu na hushika kwa upana. Ukikosea mluzi, hakutazami kwa muda"],
+  bond: "Ukaribu",
+  daily: "Anga la leo",
+  done: "Umesharusha leo. Anga jipya litakuja kesho.",
+  stepBond: "Kila anaporudi, ukaribu huongezeka na kipanga hukutazama kwa muda mrefu zaidi.",
+  stepDaily: "Katika Anga la leo, kila mtu siku hiyo hupata kipanga, upepo na mawindo yale yale, mara moja kwa siku. Upepo husukuma mbizi kuelekea upande wa mshale.",
+  prevB: "Kipanga aliyetangulia",
+  nextB: "Kipanga anayefuata",
   n: "Kiswahili",
   title: "Kipanga, Rudi Kwangu",
   start: "Anza",
@@ -708,6 +879,15 @@ const T = {
   ]
 },
 "ta": {
+  kinds: ["இளம் வல்லூறு","அனுபவமிக்க வல்லூறு","வெள்ளை ஜிர் வல்லூறு"],
+  traits: ["வேகமாக ஏறும், ஆனால் விரைவில் விலக விரும்பும்","மெதுவாக ஏறும், ஆனால் அடிக்கடி உங்களைப் பார்க்கும்","வலிமையானது, அகலமாகப் பிடிக்கும். தவறாக விசிலடித்தால் சிறிது நேரம் பார்க்காது"],
+  bond: "நெருக்கம்",
+  daily: "இன்றைய வானம்",
+  done: "இன்று ஏற்கனவே பறக்கவிட்டீர்கள். நாளை புதிய வானம் வரும்.",
+  stepBond: "ஒவ்வொரு முறை திரும்பும்போதும் நெருக்கம் வளர்ந்து, வல்லூறு உங்களை அதிக நேரம் பார்க்கும்.",
+  stepDaily: "“இன்றைய வானம்” பயன்முறையில் அன்று அனைவருக்கும் ஒரே வல்லூறு, ஒரே காற்று, ஒரே இரை; ஒரு நாளுக்கு ஒரு முறை. காற்று பாய்ச்சலை அம்புக்குறியின் திசையில் தள்ளும்.",
+  prevB: "முந்தைய வல்லூறு",
+  nextB: "அடுத்த வல்லூறு",
   n: "தமிழ்",
   title: "வல்லூறே, திரும்பி வா",
   start: "தொடங்கு",
@@ -750,7 +930,7 @@ let cur = 'ja';
 export const lang = () => cur;
 export const t = (k, s, h) => { const v = T[cur][k]; return s === undefined ? v : v.replace('{s}', s).replace('{h}', h); };
 export const num = (v, d = 1) => new Intl.NumberFormat(cur + '-u-nu-latn', { minimumFractionDigits: d, maximumFractionDigits: d }).format(v);
-export const unit = (v, u) => new Intl.NumberFormat(cur + '-u-nu-latn', { style: 'unit', unit: u, maximumFractionDigits: 0 }).format(v);
+export const unit = (v, u, d = 0) => new Intl.NumberFormat(cur + '-u-nu-latn', { style: 'unit', unit: u, maximumFractionDigits: d }).format(v);
 export function detect() {
   let saved; try { saved = localStorage.getItem('takagari.lang'); } catch {}
   if (T[saved]) return saved;

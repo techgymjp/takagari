@@ -20,6 +20,16 @@
 <canvas id="view"></canvas>
 
 <div id="hud"><span id="dayName"></span><span id="clock"></span><i id="meter" hidden><b id="meterIn"></b></i></div>
+<div id="wind" hidden><svg id="windA" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V4M5 11l7-7 7 7"/></svg><span id="windV"></span></div>
+<section id="select" class="panel" hidden>
+  <div class="pickRow"><button id="kPrev" type="button" data-a="prevB"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <h2 id="kName" aria-live="polite"></h2>
+  <button id="kNext" type="button" data-a="nextB"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
+  <p id="kTrait"></p>
+  <div class="bond"><span data-t="bond">なつき</span><span id="kBond"></span></div>
+  <button id="kGo" class="main" type="button" data-t="start">はじめる</button>
+  <button id="kBack" type="button" data-t="home">タイトルへ</button>
+</section>
 <svg id="flick" viewBox="0 0 48 72" aria-hidden="true" hidden><path d="M10 28 24 14l14 14"/><path d="M10 46 24 32l14 14"/><path d="M10 64 24 50l14 14"/></svg>
 <div id="card" class="panel" role="status" hidden><p id="cardPts"></p><dl id="cardList"></dl></div>
 <div id="fade"></div>
@@ -31,6 +41,7 @@
   <h1 data-t="title">鷹狩り</h1>
   <div class="menu">
     <button id="start" class="main" type="button" disabled data-t="loading">準備中…</button>
+    <button id="dailyBtn" type="button" disabled data-t="daily">今日の空</button>
     <button id="howBtn" type="button" data-t="how">遊び方</button>
     <select id="lang" data-a="lang"></select>
   </div>
@@ -45,7 +56,7 @@
 </section>
 
 <section id="result" class="panel" aria-live="polite" hidden>
-  <p data-t="total">きょうの合計</p>
+  <p id="resT"></p>
   <p id="score"></p>
   <p id="best"></p>
   <dl id="days"></dl>

@@ -63,6 +63,20 @@ export const RETURN = {
   card: 1.9, cardStay: 4.5, // 腕に乗ってから点を出すまで、出しておく長さ
 };
 
+// 鷹ごとの性格。1がふつう。[若いハヤブサ, 年長のハヤブサ, 白いシロハヤブサ]
+export const KINDS = [
+  { climb: 1.3, wander: 1.35, back: 1.2, open: 1, wait: 1, grip: 1, dive: 1, sulk: 0, size: .95 },
+  { climb: .8, wander: .62, back: 1, open: 1.35, wait: .8, grip: 1, dive: 1, sulk: 0, size: 1 },
+  { climb: 1, wander: 1, back: 1.05, open: 1, wait: 1, grip: 1.35, dive: .85, sulk: 2.6, size: 1.14 },
+];                      // sulk: 笛を間違えた時、次に向くまで余分に空く秒数
+
+export const BOND = {   // 腕に戻った回数で、なつき度が1つずつ上がる
+  steps: [1, 4, 9, 18, 30],
+  open: 0.09,           // 1段ごとに、こちらを向く時間が伸びる割合
+};
+
+export const WIND = { min: 0.6, max: 2.4 }; // 「今日の空」の風の強さ（m/秒）。急降下が流される
+
 export const SCORE = {  // 1回あたり1000点。捕れなくても、きれいに戻れば半分は入る
   height: 230, center: 220, graze: 115, ret: 550,
   retFast: 6.5, retSlow: 32, // 満点になる秒数、最低点になる秒数

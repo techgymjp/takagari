@@ -1,8 +1,8 @@
 import * as THREE from '../vendor/three.min.js';
-import { CLIMB, WANDER, PREY, DIVE, RECALL, LOOK, ANNOY, RETURN, SCORE, LAND, SHARE_URL } from './config.js';
+import { CLIMB, WANDER, PREY, DIVE, RECALL, LOOK, ANNOY, RETURN, SCORE, LAND, KINDS, BOND, WIND, SHARE_URL } from './config.js';
 import { LANGS, detect, setLang, lang, t, num, unit } from './i18n.js';
 import * as snd from './audio.js';
-import { mix, ss } from './kit.js';
+import { mix, ss, rng } from './kit.js';
 import { createFalcon } from './falcon.js';
 import { createWorld, createFalconer, ground } from './world.js';
 import { createPrey } from './prey.js';
@@ -31,7 +31,7 @@ function resize() {
 }
 addEventListener('resize', resize);
 
-const world = createWorld(scene, mobile), man = createFalconer(mobile), bird = createFalcon(mobile), prey = createPrey(), fx = createFx(scene, camera, mobile);
+const world = createWorld(scene, mobile), man = createFalconer(mobile), kind0 = clamp(+(store.get('kind') ?? 1) || 0, 0, 2) | 0, bird = createFalcon(mobile, kind0), prey = createPrey(), fx = createFx(scene, camera, mobile);
 scene.add(man.root, bird.root, prey.root);
 const halo = new THREE.Mesh(new THREE.RingGeometry(.93, 1, 40), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, depthTest: false, fog: false })); halo.renderOrder = 5; scene.add(halo);
 
@@ -44,6 +44,7 @@ const s = {
   high: 0, wander: 0, look: 'away', left: 2.5, press: false, pressFor: 0, valid: false, used: false, annoyed: 0,
   u: 0, dur: 1, p0: V(), v0: V(), raise: 0, whistle: 0, dip: 0, dipV: 0, armDrop: 0, armV: 0, yaw: 0, chase: 0, shake: 0,
   perchT: 0, roused: false, bellT: 0, hood: 0,
+  kind: kind0, K: KINDS[kind0], daily: '', rnd: Math.random, plan: null, wind: V(), bond: 0,
   flight: 0, tod: 0, todTo: 0, log: [], cur: null,
   prey: { on: false, wait: 0, n: 0, t: 0, x: 0, z: 0, dir: 0, spd: 5, rustled: false, flapT: 0 },
 };
@@ -62,17 +63,28 @@ const panOf = (p = pos) => clamp((p.x * Math.cos(s.yaw) - p.z * Math.sin(s.yaw))
 const bellVol = () => clamp(1.5 / (1 + pos.distanceTo(fist) * .32), .07, .9);   // 近いほど鈴を大きくする
 const after = (ms, f) => setTimeout(() => s.screen === 'play' && f(), ms);
 
-function nextWait(min = 0) { s.look = 'away'; s.used = false; s.left = Math.max(min, mix(LOOK.waitMin, LOOK.waitMax, Math.random())); }
+function nextWait(min = 0) { s.look = 'away'; s.used = false; s.left = Math.max(min, mix(LOOK.waitMin, LOOK.waitMax, s.rnd()) * s.K.wait); }
 function sit() {   // 腕の上へ置く
   s.mode = 'perch'; s.perchT = 9; s.roused = true; s.raise = 1; s.yaw = 0; s.chase = 0; prey.root.visible = false; s.prey.on = false; fx.mark.visible = false;
   Object.assign(bird.pose, { fold: 1, pitch: 1, legs: 1, flap: 0, fan: 0 });
 }
-function begin() {   // 1日の始まり
+const bondOf = k => BOND.steps.filter(n => (+store.get('bond' + k) || 0) >= n).length;
+function wear(k) { s.kind = k; s.K = KINDS[k]; bird.wear(k); s.bond = s.daily ? 0 : bondOf(k); }
+// 「今日の空」：日付から、鷹、風、獲物の出方を決める。同じ日なら全員同じ
+const today = () => { const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
+function plan(key) {
+  const r = rng(key * 7 % 2147483646 + 1); for (let i = 0; i < 9; i++) r();
+  return { kind: Math.floor(r() * 3), seed: Math.floor(r() * 1e9) + 1, wind: [0, 1, 2].map(() => { const a = r() * 6.283, v = mix(WIND.min, WIND.max, r()); return [Math.cos(a) * v, Math.sin(a) * v]; }), prey: Array.from({ length: 24 }, () => [r(), r()]) };
+}
+function setWind() { const w = s.daily ? s.plan.wind[s.flight] : [0, 0]; s.wind.set(w[0], 0, w[1]); }
+function begin(daily) {   // 1日の始まり
+  s.daily = daily ? today() : ''; s.plan = daily ? plan(s.daily) : null; s.rnd = daily ? rng(s.plan.seed) : Math.random;
+  wear(daily ? s.plan.kind : clamp(+(store.get('kind') ?? 1) || 0, 0, 2) | 0);
   s.flight = 0; s.log = []; s.todTo = 0; s.tod = 0; world.setTime(0); sit(); s.hood = 1; bird.hood.visible = true; ready();
   setScreen('play');
 }
 function ready() {
-  s.phase = 'ready'; s.readyT = 0; s.high = 0; s.wander = 0; s.clock = 0; s.annoyed = 0; release();
+  setWind(); s.phase = 'ready'; s.readyT = 0; s.high = 0; s.wander = 0; s.clock = 0; s.annoyed = 0; release();
   s.cur = { m: 0, hit: 3, ret: 0, pts: 0 };
   $('card').hidden = true; setHud();
 }
@@ -101,13 +113,13 @@ function groundAt(cx, cy) {
   return null;
 }
 function dive(p) {
-  release(); s.phase = 'dive'; s.mode = 'dive'; s.u = 0; s.dur = pick(DIVE.time, s.high); s.p0.copy(pos); s.v0.copy(vel); s.cur.m = Math.round(metres());
+  release(); s.phase = 'dive'; s.mode = 'dive'; s.u = 0; s.dur = pick(DIVE.time, s.high) * s.K.dive; s.p0.copy(pos); s.v0.copy(vel); s.cur.m = Math.round(metres());
   target.copy(p); target.y = ground(p.x, p.z);
   fx.mark.position.copy(target).y += .1; fx.mark.visible = true;
   chaseDir.subVectors(target, pos).normalize(); snd.ring(.5, panOf()); setHud();
 }
 function strike() {
-  const P = s.prey, d = P.on ? Math.hypot(P.x - target.x, P.z - target.z) : 99, k = d <= DIVE.center ? 0 : d <= DIVE.graze ? 1 : 2;
+  const P = s.prey, d = P.on ? Math.hypot(P.x - target.x, P.z - target.z) : 99, k = d <= DIVE.center * s.K.grip ? 0 : d <= DIVE.graze * s.K.grip ? 1 : 2;
   s.cur.hit = k; fx.mark.visible = false; s.shake = calmMotion ? 0 : k ? .5 : 1;
   if (k < 2) { a.set(P.x, ground(P.x, P.z) + .8, P.z); fx.burst(a, 2.6, k ? 4 : 9); s.slowmo = DIVE.stop; snd.play('land', k ? .7 : 1, 1.25); snd.play('flap', 1, .7); try { navigator.vibrate?.(k ? 20 : 45); } catch {} }
   else { fx.burst(target, 1.8, 0); snd.play('flap', .9, .7); }
@@ -122,7 +134,7 @@ function recall(k, dur) {
 }
 function called() {
   s.mode = 'back'; s.u = 0; s.p0.copy(pos); s.v0.copy(vel);
-  s.dur = pos.distanceTo(man.upFist()) / RETURN.speed + RETURN.extra; s.prey.on = false; prey.root.visible = false;
+  s.dur = pos.distanceTo(man.upFist()) / (RETURN.speed * s.K.back) + RETURN.extra; s.prey.on = false; prey.root.visible = false;
   snd.ring(.3, panOf());
 }
 function landed() {
@@ -134,7 +146,7 @@ function landed() {
   const r = s.cur; r.ret = Math.round(s.clock * 10) / 10;
   const h = r.hit < 3 ? SCORE.height * (r.m - CLIMB.lowM) / (CLIMB.highM - CLIMB.lowM) * (r.hit === 2 ? .5 : 1) : 0;
   r.pts = Math.round(h + [SCORE.center, SCORE.graze, 0, 0][r.hit] + SCORE.ret * mix(1, .1, clamp((r.ret - SCORE.retFast) / (SCORE.retSlow - SCORE.retFast))));
-  s.log.push(r); setHud();
+  s.log.push(r); if (!s.daily) { store.set('bond' + s.kind, (+store.get('bond' + s.kind) || 0) + 1); s.bond = bondOf(s.kind); } setHud();
 }
 
 /* ---------- 獲物 ---------- */
@@ -144,7 +156,8 @@ function stepPrey(dt) {
     P.wait -= dt;
     if (P.wait < PREY.rustle && !P.rustled && s.look !== 'away') P.wait = Math.max(P.wait, PREY.rustle);   // 笛の合図とは重ねない
     else if (P.wait < PREY.rustle && !P.rustled) {
-      P.rustled = true; P.dir = Math.random() < .5 ? 1 : -1; const d = pick(PREY.dist, Math.random());
+      const g = s.plan ? s.plan.prey[s.flight * 6 + P.n] : [Math.random(), Math.random()];
+      P.rustled = true; P.dir = g[0] < .5 ? 1 : -1; const d = pick(PREY.dist, g[1]);
       P.a = s.yaw * .3 + -P.dir * .2; P.x = -Math.sin(P.a) * d - P.dir * 2; P.z = -Math.cos(P.a) * d;
       a.set(P.x, ground(P.x, P.z), P.z); fx.burst(a, .7, 0); snd.play('rustle', .8, 1, panOf(a)); after(330, () => snd.play('rustle', .7, 1.15, panOf(a.set(P.x, 0, P.z))));
     }
@@ -172,8 +185,8 @@ function stepBird(dt) {
 
   if (hunting && s.mode === 'circle') {
     // 昇るほど急降下は速い。でも、昇るほど遠くへ行きたくなる
-    s.high = Math.min(1, s.high + dt / CLIMB.time);
-    s.wander = clamp(s.wander + dt * mix(WANDER.start, WANDER.high, s.high) * Math.pow(WANDER.day, s.flight));
+    s.high = Math.min(1, s.high + dt / CLIMB.time * s.K.climb);
+    s.wander = clamp(s.wander + dt * mix(WANDER.start, WANDER.high, s.high) * s.K.wander * Math.pow(WANDER.day, s.flight));
     s.H = pick(CLIMB.height, s.high); s.D = pick(CLIMB.dist, s.high); s.R = pick(CLIMB.radius, s.high) + s.wander * 6;
     if (s.wander >= 1 && !s.prey.on) { recall(3, 0); s.annoyed = .8; snd.ring(.3, panOf()); }
   }
@@ -189,6 +202,7 @@ function stepBird(dt) {
         else { vel.subVectors(pos, prev).divideScalar(dt); called(); return; }
       }
       if (!s.valid && s.look !== 'open' && s.pressFor > ANNOY.grace) {
+        if (s.K.sulk && !s.sulked) { s.sulked = true; if (s.look === 'tell') s.look = 'away'; s.left += s.K.sulk; }
         s.annoyed = .6;
         if (hunting) s.wander = clamp(s.wander + WANDER.annoy * dt); else s.R = Math.min(RECALL.radiusMax, s.R + ANNOY.spread * dt);
         if (s.look === 'away') s.left = Math.max(s.left, ANNOY.waitMore);
@@ -198,7 +212,7 @@ function stepBird(dt) {
     if (!(hunting && (s.prey.on || s.prey.rustled) && s.look === 'away')) s.left -= dt;   // 獲物が出ている間は、向かない
     if (s.left <= 0) {
       if (s.look === 'away') { s.look = 'tell'; s.left = LOOK.tell; if (s.screen === 'play') { snd.ring(.34, panOf()); after(170, () => snd.ring(.3, panOf())); } }
-      else if (s.look === 'tell') { s.look = 'open'; s.left = mix(LOOK.open, LOOK.openFar, hunting ? 0 : f); }
+      else if (s.look === 'tell') { s.look = 'open'; s.left = mix(LOOK.open, LOOK.openFar, hunting ? 0 : f) * s.K.open * (1 + BOND.open * s.bond); s.sulked = false; }
       else nextWait();
     }
     // ふだんは内へ傾く。前ぶれで水平に戻り、向く時は深く傾いて鷹匠を見る
@@ -210,6 +224,7 @@ function stepBird(dt) {
   } else if (s.mode === 'dive') {
     s.u = Math.min(1, s.u + dt / s.dur);
     const e = Math.pow(s.u, 2.1) * .8 + s.u * .2;
+    target.addScaledVector(s.wind, dt); target.y = ground(target.x, target.z); fx.mark.position.copy(target).y += .1;   // 風で流される
     a.copy(s.p0).addScaledVector(s.v0, .35); a.y += 2.5;
     c.copy(target); c.y += .9; b.subVectors(s.p0, c).multiplyScalar(.45).add(c); b.y += 4;
     bezier(pos, s.p0, a, b, c, e);
@@ -259,7 +274,7 @@ function stepBird(dt) {
   bird.root.quaternion.slerp(q, damp(s.mode === 'perch' && s.phase === 'ready' ? 3 : 9, dt));
   bird.root.position.copy(pos);
   // 遠いほど少し大きく描き、小さくて見えなくなるのを防ぐ
-  bird.root.scale.setScalar(mix(1, 3.4, ss(4, 30, pos.distanceTo(fist))));
+  bird.root.scale.setScalar(mix(1, 3.4, ss(4, 30, pos.distanceTo(fist))) * s.K.size);
 
   const k = damp(9, dt);
   P.flap = mix(P.flap, flap, k); P.rate = rate; P.dihedral = mix(P.dihedral, dih, k); P.sweep = mix(P.sweep, sweep, k); P.fold = s.mode === 'perch' ? fold : mix(P.fold, fold, damp(14, dt)); P.pitch = mix(P.pitch, pitch, k); P.fan = mix(P.fan, fan, k); P.legs = mix(P.legs, legs, damp(12, dt));
@@ -328,7 +343,7 @@ function stepCam(dt, snap) {
   const k = snap ? 1 : damp(7, dt);
   cam.p.lerp(a, k);
   // 鷹と、影の落ちる地面の両方が入る高さを見る。獲物が出たら地面へ目を下ろす
-  const el = Math.atan2(pos.y - 1.9, Math.hypot(pos.x, pos.z) || 1), pit = eyePrey() ? .1 : mix(clamp(el * .52, .1, .42), s.screen === 'result' ? -.24 : -.05, near);
+  const el = Math.atan2(pos.y - 1.9, Math.hypot(pos.x, pos.z) || 1), pit = eyePrey() ? .1 : mix(clamp(el * .52, .1, .42), s.screen === 'result' || s.screen === 'select' ? -.24 : -.05, near);
   cam.pit = snap ? pit : mix(cam.pit, pit, damp(4, dt));
   camera.position.copy(cam.p); camera.position.y += s.dip;
   camera.rotation.set(cam.pit + s.dip * .35, s.yaw, s.dip * .12, 'YXZ');
@@ -348,7 +363,7 @@ function stepCam(dt, snap) {
 /* ---------- 画面の文字 ---------- */
 let hudTxt = '', hudBar = -1;
 function setHud() {
-  const p = s.phase; $('meter').hidden = p !== 'climb'; $('flick').toggleAttribute('hidden', p !== 'ready' || s.hood > 0); $('dayName').textContent = p === 'ready' ? t('day')[s.flight] : ''; $('clock').textContent = hudTxt = '';
+  const p = s.phase; $('meter').hidden = p !== 'climb'; $('flick').toggleAttribute('hidden', p !== 'ready' || s.hood > 0); $('dayName').textContent = p === 'ready' ? t('day')[s.flight] : ''; $('wind').hidden = !s.daily || p === 'recall' || p === 'card'; $('windV').textContent = unit(s.wind.length(), 'meter-per-second', 1); $('clock').textContent = hudTxt = '';
 }
 function drawHud() {
   let x = '';
@@ -356,6 +371,7 @@ function drawHud() {
   else if (s.phase === 'dive') x = unit(Math.round(pick(DIVE.kmh, s.high) * ss(-.1, .85, s.u) / 5) * 5, 'kilometer-per-hour');
   else if (s.phase === 'recall' || s.phase === 'card') x = num(s.clock);
   if (x !== hudTxt) $('clock').textContent = hudTxt = x;
+  if (s.daily) $('windA').style.transform = `rotate(${(Math.atan2(s.wind.x, -s.wind.z) + s.yaw).toFixed(2)}rad)`;
   if (s.phase === 'climb') { const w = Math.round(s.wander * 50); if (w !== hudBar) { hudBar = w; $('meterIn').style.transform = `scaleX(${w / 50})`; $('meter').classList.toggle('hot', s.wander > .7); } }
 }
 function row(k, v) { const d = document.createElement('div'), x = document.createElement('dt'), y = document.createElement('dd'); x.textContent = k; y.textContent = v; d.append(x, y); return d; }
@@ -400,24 +416,25 @@ function frame(now) {
 }
 
 /* ---------- 画面の切り替え ---------- */
-function setScreen(n) { s.screen = n; document.body.dataset.screen = n; $('result').hidden = n !== 'result'; }
+function setScreen(n) { s.screen = n; document.body.dataset.screen = n; $('result').hidden = n !== 'result'; $('select').hidden = n !== 'select'; if (n !== 'play') $('card').hidden = true; }
 function showResult() {
   const v = s.log.reduce((x, r) => x + r.pts, 0), old = +store.get('bestDay') || 0;
-  s.nb = v > old; if (s.nb) store.set('bestDay', v);
+  s.nb = !s.daily && v > old; if (s.nb) store.set('bestDay', v);
+  if (s.daily) store.set('daily', JSON.stringify({ day: s.daily, log: s.log }));
   s.score = v; s.best = Math.max(v, old); s.top = Math.max(...s.log.map(r => r.m));
-  $('score').textContent = t('pts', num(v, 0)); $('best').textContent = s.nb ? t('nb') : t('best', num(s.best, 0));
+  $('score').textContent = t('pts', num(v, 0)); $('best').textContent = s.daily ? t('done') : s.nb ? t('nb') : t('best', num(s.best, 0));
   $('days').replaceChildren(...s.log.map((r, i) => row(t('day')[i], num(r.pts, 0))));
-  $('shareAlt').hidden = true; setScreen('result');
-  if (desktop) $('again').focus({ preventScroll: true });
+  $('shareAlt').hidden = true; $('again').hidden = !!s.daily; $('resT').textContent = t(s.daily ? 'daily' : 'total'); setScreen('result');
+  if (desktop && !s.daily) $('again').focus({ preventScroll: true });
 }
 function drawLang() {
-  const h = t('steps'), list = [h[desktop ? 1 : 0], h[2], h[3], h[desktop ? 5 : 4] + (/ja|zh|th/.test(lang()) && lang() !== 'th' ? '' : ' ') + h[6], h[7], h[8]];
+  const h = t('steps'), list = [h[desktop ? 1 : 0], h[2], h[3], h[desktop ? 5 : 4] + (/ja|zh|th/.test(lang()) && lang() !== 'th' ? '' : ' ') + h[6], h[7], h[8], t('stepBond'), t('stepDaily')];
   $('steps').replaceChildren(...list.map(x => Object.assign(document.createElement('li'), { textContent: x })));
   $('start').textContent = t(ok ? 'start' : 'loading');
 }
-function goHome() { s.phase = ''; s.todTo = 0; setScreen('title'); if (s.mode === 'perch') { s.R = RECALL.radius; s.H = RECALL.height; s.D = RECALL.dist; launch(RETURN.launch, -.9); } nextWait(); snd.setWhistle(false); }
+function goHome() { s.phase = ''; if (s.daily) { s.daily = ''; s.rnd = Math.random; wear(clamp(+(store.get('kind') ?? 1) || 0, 0, 2) | 0); } s.todTo = 0; setScreen('title'); if (s.mode === 'perch') { s.R = RECALL.radius; s.H = RECALL.height; s.D = RECALL.dist; launch(RETURN.launch, -.9); } nextWait(); snd.setWhistle(false); }
 
-const shareText = () => t('st', num(s.score, 0), unit(Math.max(s.top, 0), 'meter')) + ' #techgym';
+const shareText = () => (s.daily ? t('daily') + ' ' + new Intl.DateTimeFormat(lang() + '-u-nu-latn-ca-gregory', { month: 'numeric', day: 'numeric' }).format(new Date()) + '\n' : '') + t('st', num(s.score, 0), unit(Math.max(s.top, 0), 'meter')) + ' #techgym';
 $('share').onclick = async () => {
   const text = shareText();
   if (navigator.share && !desktop) { try { await navigator.share({ text, url: SHARE_URL }); return; } catch (e) { if (e.name === 'AbortError') return; } }
@@ -426,9 +443,23 @@ $('share').onclick = async () => {
   $('sc').textContent = t('copy'); $('shareAlt').hidden = false;
 };
 $('sc').onclick = async () => { try { await navigator.clipboard.writeText(shareText() + '\n' + SHARE_URL); $('sc').textContent = t('copied'); } catch {} };
-$('start').onclick = $('again').onclick = () => {
-  snd.unlock(); $('fade').classList.add('on');
-  setTimeout(() => { begin(); step(.016); stepCam(.016, true); $('fade').classList.remove('on'); }, 260);
+function cut(f) { snd.unlock(); $('fade').classList.add('on'); setTimeout(() => { f(); step(.016); stepCam(.016, true); $('fade').classList.remove('on'); }, 260); }
+/* ---------- 鷹を選ぶ ---------- */
+function drawKind() {
+  $('kName').textContent = t('kinds')[s.kind]; $('kTrait').textContent = t('traits')[s.kind];
+  $('kBond').replaceChildren(...BOND.steps.map((_, i) => { const e = document.createElement('i'); if (i < s.bond) e.className = 'on'; return e; }));
+}
+function choose(d) { wear((s.kind + d + 3) % 3); store.set('kind', s.kind); s.perchT = .55; s.roused = true; snd.play('flap', .5); snd.ring(.4, 0); drawKind(); }
+$('start').onclick = () => cut(() => { s.daily = ''; s.phase = ''; wear(s.kind); sit(); setHud(); drawKind(); setScreen('select'); });
+$('kPrev').onclick = () => choose(-1); $('kNext').onclick = () => choose(1);
+$('kGo').onclick = $('again').onclick = () => cut(() => begin(false));
+$('kBack').onclick = () => goHome();
+$('dailyBtn').onclick = () => {
+  let d; try { d = JSON.parse(store.get('daily')); } catch {}
+  cut(() => {
+    if (d && d.day === today()) { s.daily = d.day; s.plan = plan(d.day); s.log = d.log; s.phase = ''; wear(s.plan.kind); sit(); setHud(); showResult(); }   // 今日の分は済んでいる
+    else begin(true);
+  });
 };
 $('home').onclick = goHome;
 $('card').onclick = nextFlight;
@@ -472,5 +503,8 @@ const hid = []; scene.traverse(o => { if (!o.visible) { hid.push(o); o.visible =
 renderer.compile(scene, camera); renderer.render(scene, camera);
 hid.forEach(o => o.visible = false);
 requestAnimationFrame(frame);
-snd.prepare().catch(e => console.warn('audio', e)).then(() => { drawSound(); ok = true; $('start').disabled = false; drawLang(); });
-if (new URLSearchParams(location.search).has('debug')) window.game = { s, showCard, showResult, setScreen, drawLang, press, release, cast, dive, nextFlight, groundAt, step, snd, pos, renderer, camera, bird, V, render: () => renderer.render(scene, camera), pause: v => paused = v };
+snd.prepare().catch(e => console.warn('audio', e)).then(() => { drawSound(); ok = true; $('start').disabled = $('dailyBtn').disabled = false; drawLang();
+  // ほかの鷹の模様は、題名の画面の間に1羽ずつ描いておく
+  const rest = [0, 1, 2].filter(k => k !== kind0), next = () => { if (!rest.length) return; if (s.screen !== 'play') bird.warm(rest.shift()); setTimeout(next, 900); }; setTimeout(next, 1200);
+});
+if (new URLSearchParams(location.search).has('debug')) window.game = { s, showCard, showResult, plan, begin, choose, setScreen, drawLang, press, release, cast, dive, nextFlight, groundAt, step, snd, pos, renderer, camera, bird, V, render: () => renderer.render(scene, camera), pause: v => paused = v };

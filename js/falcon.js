@@ -4,7 +4,13 @@ import { mix, ss, rng, noise, canvasTex, pixelTex, lit, sweep, smooth, merge } f
 
 const rgb = (c, k = 1) => `rgb(${c.map(v => Math.round(Math.min(255, v * k)))})`;
 const blend = (a, b, t) => a.map((v, i) => mix(v, b[i], t));
-const SLATE = [78, 88, 104], DARK = [34, 38, 47], CREAM = [240, 228, 205], BUFF = [226, 200, 160], MARK = [62, 50, 46];
+// 羽の色。[若い（茶色、縦の斑）, 年長（青灰色、横の縞）, 白いシロハヤブサ]
+const PAL = [
+  { SLATE: [112, 88, 68], DARK: [58, 43, 34], CREAM: [238, 216, 180], BUFF: [220, 184, 134], MARK: [74, 50, 34], CAP: [70, 52, 40], EDGE: .5 },
+  { SLATE: [78, 88, 104], DARK: [34, 38, 47], CREAM: [240, 228, 205], BUFF: [226, 200, 160], MARK: [62, 50, 46], CAP: [40, 44, 54], EDGE: .32 },
+  { SLATE: [226, 224, 218], DARK: [150, 148, 146], CREAM: [250, 248, 242], BUFF: [242, 236, 224], MARK: [66, 64, 66], CAP: [228, 225, 218], EDGE: .7 },
+];
+let { SLATE, DARK, CREAM, BUFF, MARK, CAP, EDGE } = PAL[1], kind = 1;
 
 // うろこのように重なる小羽。u=.5 が腹、0と1が背。上が頭
 function plumage(w, h, rows, cols, pick) {
@@ -47,7 +53,7 @@ function headTex() {
     const cap = 1 - ss(1.22, 1.42, a + n * .3 - ss(.35, 0, v) * .5), nape = 1 - ss(.05, .2, v + n * .1);
     const malar = ss(.4, .47, v + n * .05) * (1 - ss(.6, .68, v + n * .05 + (a - 1.4) * .08)) * (1 - ss(1.95, 2.3, a + n * .3));
     let c = blend(CREAM, BUFF, ss(1.2, 1.9, a) * .25 * (1 - ss(2, 2.6, a)));
-    c = blend(c, [40, 44, 54], Math.max(cap, malar, nape * (1 - ss(1.9, 2.4, a))));
+    c = blend(c, CAP, Math.max(cap, malar * (kind === 2 ? .2 : 1), nape * (1 - ss(1.9, 2.4, a))));
     return c.map(q => q * (.82 + f * .3));
   });
 }
@@ -75,24 +81,38 @@ class Feathers {
 }
 
 const s2 = s => s * .044;
-export function createFalcon(low) {
+// 1羽分の模様。初めて使う時だけ描き、あとは使い回す
+const made = [];
+function skin(k, low) {
+  if (made[k]) return made[k];
+  kind = k; ({ SLATE, DARK, CREAM, BUFF, MARK, CAP, EDGE } = PAL[k]);
+  const S = low ? 512 : 1024, spot = k === 2;
+  return made[k] = {
+    feather: featherAtlas(low ? 256 : 512), head: headTex(),
+    body: plumage(S, S, 30, 30, (u, v, r) => {
+      const d = Math.abs(u - .5) * 2, back = ss(.5, .64, d + (r - .5) * .08), j = .92 + r * .16;
+      if (back > .5) return { c: blend(SLATE, DARK, .1 + r * .25).map(q => q * j), e: blend(SLATE, CREAM, EDGE), drop: spot && r > .3 ? .8 : 0 };
+      const chest = k === 0 ? 1 : ss(.62, .78, v), c = blend(CREAM, BUFF, chest * .35 + r * .12).map(q => q * j);
+      return { c, e: blend(c, [255, 250, 238], .5), bar: spot ? 0 : (1 - chest) * .82 * ss(.1, .22, v), drop: spot ? (r > .72 ? .5 : 0) : chest * (1 - ss(.86, .93, v)) * (r > (k ? .35 : .12) ? .75 : 0) };
+    }),
+    mantle: plumage(low ? 256 : 512, 512, 17, 22, (u, v, r) => ({ c: blend(SLATE, DARK, .05 + r * .3), e: blend(SLATE, CREAM, EDGE + .1), bar: spot ? .7 : k ? .28 : .12 })),
+  };
+}
+
+export function createFalcon(low, first = 1) {
+  const K0 = skin(first, low);
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
-  const S = low ? 512 : 1024;
-  const featherM = lit({ map: featherAtlas(low ? 256 : 512), emissive: 0x17130f }, .35), dual = lit({ map: featherM.map, emissive: 0x17130f, side: THREE.DoubleSide }, .35);
+  const featherM = lit({ map: K0.feather, emissive: 0x17130f }, .35), dual = lit({ map: featherM.map, emissive: 0x17130f, side: THREE.DoubleSide }, .35);
   const partM = lit({ vertexColors: true, side: THREE.DoubleSide }, .25);
 
   // 胴
-  const bodyM = lit({ emissive: 0x14110e, side: THREE.DoubleSide, map: plumage(S, S, 30, 30, (u, v, r) => {
-    const d = Math.abs(u - .5) * 2, back = ss(.5, .64, d + (r - .5) * .08), k = .92 + r * .16;
-    if (back > .5) return { c: blend(SLATE, DARK, .1 + r * .25).map(q => q * k), e: blend(SLATE, CREAM, .32) };
-    const chest = ss(.62, .78, v), c = blend(CREAM, BUFF, chest * .35 + r * .12).map(q => q * k);
-    return { c, e: blend(c, [255, 250, 238], .5), bar: (1 - chest) * .82 * ss(.1, .22, v), drop: chest * (1 - ss(.86, .93, v)) * (r > .35 ? .75 : 0) };
-  }) }, .4);
+  const bodyM = lit({ emissive: 0x14110e, side: THREE.DoubleSide, map: K0.body }, .4);
   const torso = new THREE.Mesh(sweep(smooth([[-.245, .012, .006, .005], [-.2, .009, .027, .022], [-.13, .002, .049, .046], [-.05, -.007, .066, .066], [.035, -.012, .077, .078], [.1, -.006, .074, .075], [.15, .008, .06, .062], [.19, .02, .05, .051], [.225, .028, .034, .036]], 3), 24), bodyM); body.add(torso);
 
+  const headM = lit({ map: K0.head, emissive: 0x100e0c, side: THREE.DoubleSide }, .35);
   // 頭：平たい頭頂、目の上のひさし、かぎ形のくちばし
   const head = new THREE.Group(); head.position.set(0, .03, .195); head.rotation.order = 'YXZ'; head.scale.setScalar(1.1);
-  head.add(new THREE.Mesh(sweep(smooth([[-.045, -.006, .03, .032], [-.022, .006, .0425, .042], [.004, .012, .047, .044], [.028, .013, .0455, .042], [.05, .009, .037, .035], [.066, .004, .025, .0245], [.077, .001, .015, .0155]], 3), 24), lit({ map: headTex(), emissive: 0x100e0c, side: THREE.DoubleSide }, .35)));
+  head.add(new THREE.Mesh(sweep(smooth([[-.045, -.006, .03, .032], [-.022, .006, .0425, .042], [.004, .012, .047, .044], [.028, .013, .0455, .042], [.05, .009, .037, .035], [.066, .004, .025, .0245], [.077, .001, .015, .0155]], 3), 24), headM));
   const sph = new THREE.SphereGeometry(1, 14, 10), bits = [];
   bits.push([sweep(smooth([[.066, .003, .0165, .017], [.074, .002, .0145, .0155], [.081, .001, .0128, .0135]], 2), 12, () => [.78, .52, .06]), null, [0, 0, 0]]);
   bits.push([sweep(smooth([[.079, .001, .0125, .0132], [.088, -.0005, .0112, .0118], [.097, -.006, .0082, .0085], [.1025, -.014, .0046, .005], [.1035, -.0225, .0007, .0009]], 3), 12, u => [mix(.3, .03, u), mix(.36, .03, u), mix(.43, .04, u)]), null, [0, 0, 0]]);
@@ -134,7 +154,7 @@ export function createFalcon(low) {
   }
   // たたんだ翼：肩から背をおおい、先は尾の近くまで届く
   const folded = new THREE.Group();
-  const mantleM = lit({ emissive: 0x100e0c, side: THREE.DoubleSide, map: plumage(low ? 256 : 512, 512, 17, 22, (u, v, r) => ({ c: blend(SLATE, DARK, .05 + r * .3), e: blend(SLATE, CREAM, .42), bar: .28 })) }, .4);
+  const mantleM = lit({ emissive: 0x100e0c, side: THREE.DoubleSide, map: K0.mantle }, .4);
   const shell = sweep(smooth([[-.2, .008, .004, .012], [-.13, .012, .013, .034], [-.04, .008, .02, .053], [.045, .004, .023, .058], [.105, .006, .019, .046], [.14, .012, .006, .018]], 3), 16);
   f = new Feathers();
   for (let k = 0; k < 7; k++) f.add(.004 - k * .0035, .002 * k, -.06 - .012 * k, 0, .255 - k * .017, .031, { point: .32, curl: .004, seg: 6 });
@@ -191,5 +211,6 @@ export function createFalcon(low) {
     const y = Math.max(-2.1, Math.min(2.1, Math.atan2(v.x, v.z))), x = Math.max(-1.1, Math.min(1.35, -Math.asin(v.y)));
     pose.headY = mix(pose.headY, y, k); pose.headX = mix(pose.headX, x, k);
   }
-  return { root, body, torso, hood, pose, update, aim };
+  function wear(k) { const w = skin(k, low); featherM.map = dual.map = w.feather; bodyM.map = w.body; headM.map = w.head; mantleM.map = w.mantle; }
+  return { root, body, torso, hood, pose, update, aim, wear, warm: k => skin(k, low) };
 }
