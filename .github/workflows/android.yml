@@ -22,6 +22,10 @@ jobs:
         with: { gradle-version: '8.13' }
       - name: 試し用のAPK
         run: gradle -p android assembleDebug lintDebug --no-daemon
+      - name: ゲームのファイルがすべて入っているか照合
+        run: |
+          mkdir "$RUNNER_TEMP/x" && unzip -q android/app/build/outputs/apk/debug/*.apk -d "$RUNNER_TEMP/x"
+          for f in index.html privacy.html icon.svg css/* js/* vendor/* img/*; do cmp "$f" "$RUNNER_TEMP/x/assets/www/$f"; done
       - uses: actions/upload-artifact@v4
         with: { name: takagari-test-apk, path: android/app/build/outputs/apk/debug/*.apk }
       # 鍵をSecretsに入れるまでは、ここから下は飛ばす
