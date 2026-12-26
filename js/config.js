@@ -84,4 +84,6 @@ export const SCORE = {  // 1回あたり1000点。捕れなくても、きれい
 
 export const LAND = { dip: 1.35, stiff: 95, damp: 11, vibrate: 35 }; // 乗った時の沈み、ばね、揺れの収まり、振動（ミリ秒）
 
+export const MUSIC = 0.42; // BGM全体の大きさ（0〜1）。鈴と笛の合図が聞こえる大きさにする
+
 export const SHARE_URL = 'https://techgymjp.github.io/takagari/';

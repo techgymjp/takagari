@@ -1,8 +1,10 @@
 // 音はすべて計算で作り、開始ボタンが押せるようになる前に用意し終える。
 // 通信も復号も起きないので、最初の1音から遅れない。
+import { STEMS } from './music.js';
+import { MUSIC } from './config.js';
 const R = 24000, TAU = Math.PI * 2;
 const buf = {};
-let ctx, master, wind, windF, whistle, muted = false;
+let ctx, master, wind, windF, whistle, stems = [], muted = false;
 
 function make(sec, fn) {
   const n = Math.floor(sec * R), d = new Float32Array(n);
@@ -42,12 +44,16 @@ export async function prepare() {
   master.connect(comp).connect(ctx.destination);
   windF = ctx.createBiquadFilter(); windF.type = 'lowpass'; windF.frequency.value = 700;
   windF.connect(master);
+  // BGM。4つの音を同じ時刻に鳴らし始め、ずれないようにする
+  const bus = ctx.createGain(); bus.gain.value = MUSIC; bus.connect(master);
+  for (const [k, r, f] of STEMS) { const d = f(r); buf[k] = ctx.createBuffer(1, d.length, r); buf[k].getChannelData(0).set(d); await new Promise(z => setTimeout(z)); }
+  const at = ctx.currentTime + .1; stems = STEMS.map(([k]) => loop(k, bus, at).g);
   wind = loop('wind', windF); whistle = loop('whistle', master);
 }
-function loop(k, out) {
+function loop(k, out, at = 0) {
   const s = ctx.createBufferSource(), g = ctx.createGain();
   s.buffer = buf[k]; s.loop = true; g.gain.value = 0;
-  s.connect(g).connect(out); s.start();
+  s.connect(g).connect(out); s.start(at);
   return { g: g.gain };
 }
 export function unlock() { if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {}); }
@@ -64,6 +70,12 @@ export function play(k, vol = 1, rate = 1, pan = 0) {
 }
 export const ring = (vol, pan) => play('bell' + Math.floor(Math.random() * 3), vol, .97 + Math.random() * .06, pan);
 export function setWhistle(on) { if (whistle) whistle.g.setTargetAtTime(on ? .2 : 0, ctx.currentTime, on ? .012 : .035); }
+// 場面が変わったら、ゆっくり入れ替える。下げる時は少し速く
+let mixed = '';
+export function setMusic(v) {
+  const key = v.map(x => x.toFixed(2)).join(); if (!stems.length || key === mixed) return; mixed = key;
+  v.forEach((x, i) => stems[i].setTargetAtTime(x, ctx.currentTime, x < stems[i].value ? .22 : .8));
+}
 export function setWind(v, bright) {
   if (!wind) return;
   wind.g.setTargetAtTime(v, ctx.currentTime, .12);

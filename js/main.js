@@ -2,6 +2,7 @@ import * as THREE from '../vendor/three.min.js';
 import { CLIMB, WANDER, PREY, DIVE, RECALL, LOOK, ANNOY, RETURN, SCORE, LAND, KINDS, BOND, WIND, SHARE_URL } from './config.js';
 import { LANGS, detect, setLang, lang, t, num, unit } from './i18n.js';
 import * as snd from './audio.js';
+import { scene as musicFor } from './music.js';
 import { mix, ss, rng } from './kit.js';
 import { createFalcon } from './falcon.js';
 import { createWorld, createFalconer, ground } from './world.js';
@@ -398,6 +399,8 @@ function step(dt) {
   }
   if ((windT -= dt) < 0) {
     windT = .1;
+    const cue = s.screen === 'play' && s.mode === 'circle' && s.look !== 'away' ? .65 : 1;   // 鷹が向く合図の間は、曲を引く
+    snd.setMusic(musicFor(s).map(v => v * cue));
     // 近づくと風切り音が強まり、乗った瞬間に静まる
     if (s.mode === 'perch') snd.setWind(.06, 0); else if (s.mode === 'dive') snd.setWind(mix(.2, .95, s.u), .3 + s.u * .7); else if (s.mode === 'back') snd.setWind(mix(.16, .5, ss(.2, .75, s.u)), mix(.1, 1, s.u)); else snd.setWind(.16 + s.high * .12, .1);
   }
@@ -473,7 +476,7 @@ $('sound').onclick = () => { sound = !sound; store.set('sound', sound ? 1 : 0); 
 $('lang').append(...LANGS.map(([k, n]) => new Option(n, k)));
 $('lang').onchange = e => { setLang(e.target.value, true); drawLang(); };
 
-let downY = null;
+let downY = null, touched = false;
 canvas.addEventListener('pointerdown', e => {
   if (e.button || s.screen !== 'play') return; e.preventDefault(); try { canvas.setPointerCapture(e.pointerId); } catch {}
   if (s.phase === 'ready') { downY = e.clientY; return; }
@@ -485,7 +488,7 @@ canvas.addEventListener('pointerdown', e => {
 canvas.addEventListener('pointermove', e => { if (downY !== null && downY - e.clientY > 34) { downY = null; cast(); } });
 canvas.addEventListener('pointerup', () => { if (downY !== null) { downY = null; cast(); } });   // はじけなくても、押せば放せる
 for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(n, release);
-addEventListener('pointerup', () => { if (s.screen !== 'title') snd.unlock(); });   // iPhoneで音が中断された後の復帰
+addEventListener('pointerup', () => { touched = true; snd.unlock(); });   // 最初に触れた時から曲を鳴らす。iPhoneで音が中断された後の復帰も兼ねる
 addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('keydown', e => {
   if (e.key === 'Escape' && !$('how').hidden) closeHow();
@@ -493,7 +496,7 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => { if (e.code === 'Space') { if (s.screen === 'play') e.preventDefault(); release(); } });
 addEventListener('blur', release);
-document.addEventListener('visibilitychange', () => { release(); paused = document.hidden || !$('how').hidden; document.hidden ? snd.suspend() : s.screen !== 'title' && snd.unlock(); });
+document.addEventListener('visibilitychange', () => { release(); paused = document.hidden || !$('how').hidden; document.hidden ? snd.suspend() : touched && snd.unlock(); });
 
 /* ---------- 準備。音と描画の用意が済んでから、開始ボタンを押せるようにする ---------- */
 setLang(detect()); $('lang').value = lang(); drawLang();
