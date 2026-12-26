@@ -19,6 +19,8 @@ const SYN = {
   bell0: () => bell(1850), bell1: () => bell(2080), bell2: () => bell(1660),
   flap: () => make(.26, (d, n) => { let l = 0; for (let i = 0; i < n; i++) { const u = i / n; l += (Math.random() * 2 - 1 - l) * (.05 + .13 * Math.sin(Math.PI * u)); d[i] = l * Math.sin(Math.PI * Math.pow(u, .6)) ** 2; } normal(d, .8); }),
   land: () => make(.6, (d, n) => { let l = 0, ph = 0; for (let i = 0; i < n; i++) { const t = i / R; ph += TAU * (55 + 60 * Math.exp(-t * 22)) / R; l += (Math.random() * 2 - 1 - l) * .22; d[i] = Math.sin(ph) * Math.exp(-t * 11) + l * 1.3 * Math.exp(-t * 20); } normal(d, .95); }),
+  // 草むらのざわめき
+  rustle: () => make(.8, (d, n) => { let l = 0; for (let i = 0; i < n; i++) { const t = i / R; l += (Math.random() * 2 - 1 - l) * .6; d[i] = (l - .5 * (d[i - 1] || 0)) * Math.pow(Math.max(0, Math.sin(t * 34) * Math.sin(t * 11 + .5)), .7) * (1 - i / n); } normal(d, .6); }),
   // 乗ったあとの、息をつくような静かな和音
   calm: () => make(3.2, (d, n) => { [[261.6, 0], [329.6, .09], [392, .18], [523.3, .3]].forEach(([f, s]) => { for (let i = Math.floor(s * R); i < n; i++) { const t = i / R - s; d[i] += (Math.sin(TAU * f * t) + .25 * Math.sin(TAU * f * 2 * t)) * Math.min(1, t * 12) * Math.exp(-t * 1.5); } }); for (let i = n - 2400; i < n; i++) d[i] *= (n - i) / 2400; normal(d, .5); }),
   // 継ぎ目が出ないよう、周波数を長さ1秒にちょうど収める

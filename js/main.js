@@ -1,15 +1,17 @@
 import * as THREE from '../vendor/three.min.js';
-import { FLIGHT, LOOK, ANNOY, RETURN, LAND, SHARE_URL } from './config.js';
-import { LANGS, detect, setLang, lang, t, num } from './i18n.js';
+import { CLIMB, WANDER, PREY, DIVE, RECALL, LOOK, ANNOY, RETURN, SCORE, LAND, SHARE_URL } from './config.js';
+import { LANGS, detect, setLang, lang, t, num, unit } from './i18n.js';
 import * as snd from './audio.js';
+import { mix, ss } from './kit.js';
 import { createFalcon } from './falcon.js';
 import { createWorld, createFalconer, ground } from './world.js';
+import { createPrey } from './prey.js';
+import { createFx } from './fx.js';
 
 const $ = id => document.getElementById(id);
 const store = { get(k) { try { return localStorage.getItem('takagari.' + k); } catch { return null; } }, set(k, v) { try { localStorage.setItem('takagari.' + k, v); } catch {} } };
-const V = (x, y, z) => new THREE.Vector3(x, y, z);
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), mix = (a, b, u) => a + (b - a) * u;
-const ss = (a, b, x) => { const u = clamp((x - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); };
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), pick = (r, u) => mix(r[0], r[1], u);
 const damp = (r, dt) => 1 - Math.exp(-r * dt);
 const mobile = matchMedia('(pointer:coarse)').matches;
 const desktop = matchMedia('(hover:hover) and (pointer:fine)').matches;
@@ -29,115 +31,206 @@ function resize() {
 }
 addEventListener('resize', resize);
 
-const world = createWorld(scene, mobile), man = createFalconer(), bird = createFalcon();
-scene.add(man.root, bird.root);
+const world = createWorld(scene, mobile), man = createFalconer(mobile), bird = createFalcon(mobile), prey = createPrey(), fx = createFx(scene, camera, mobile);
+scene.add(man.root, bird.root, prey.root);
 const halo = new THREE.Mesh(new THREE.RingGeometry(.93, 1, 40), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, depthTest: false, fog: false })); halo.renderOrder = 5; scene.add(halo);
-// 乗った時に舞う羽根
-const puff = Array.from({ length: 5 }, () => { const m = new THREE.Mesh(new THREE.CircleGeometry(.028, 6).scale(.35, 1, 1), new THREE.MeshBasicMaterial({ color: 0xf3e6cf, side: THREE.DoubleSide, transparent: true })); m.visible = false; m.v = V(0, 0, 0); scene.add(m); return m; });
 
 /* ---------- 状態 ---------- */
-// mode: circle 輪 / back 帰る / perch 腕の上 / launch 飛び立つ
+// phase: ready 放す前 / climb 昇る / dive 急降下 / recall 呼び戻す / card 点を見る
+// mode（鷹の動き）: perch 腕の上 / launch 輪へ入る / circle 輪 / dive 急降下 / back 帰る
 const s = {
-  screen: 'title', mode: 'circle', time: 0, clock: 0, ang: 0, R: FLIGHT.radius,
-  look: 'away', left: 2.5, press: false, pressFor: 0, pressAt: -9, valid: false, annoyed: 0,
-  u: 0, dur: 1, p0: V(0, 0, 0), v0: V(0, 0, 0), raise: 0, whistle: 0,
-  dip: 0, dipV: 0, armDrop: 0, armV: 0, yaw: 0, perchT: 0, roused: false, shown: false, bellT: 0,
+  screen: 'title', phase: '', mode: 'circle', time: 0, clock: 0, slowmo: 0,
+  ang: 0, R: RECALL.radius, H: RECALL.height, D: RECALL.dist,
+  high: 0, wander: 0, look: 'away', left: 2.5, press: false, pressFor: 0, valid: false, used: false, annoyed: 0,
+  u: 0, dur: 1, p0: V(), v0: V(), raise: 0, whistle: 0, dip: 0, dipV: 0, armDrop: 0, armV: 0, yaw: 0, chase: 0, shake: 0,
+  perchT: 0, roused: false, bellT: 0, hood: 0,
+  flight: 0, tod: 0, todTo: 0, log: [], cur: null,
+  prey: { on: false, wait: 0, n: 0, t: 0, x: 0, z: 0, dir: 0, spd: 5, rustled: false, flapT: 0 },
 };
-const pos = V(0, FLIGHT.height, -20), vel = V(0, 0, 0), prev = V(0, 0, 0), a = V(0, 0, 0), b = V(0, 0, 0), c = V(0, 0, 0), fist = V(0, 1.6, -.6);
-const center = V(0, 0, 0), X = V(0, 0, 0), Y = V(0, 0, 0), Z = V(0, 0, 1), UP = V(0, 1, 0), look = V(0, 8, -20), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion();
+const pos = V(0, RECALL.height, -20), vel = V(), prev = V(), a = V(), b = V(), c = V(), fist = V(0, 1.6, -.6), target = V(), chaseDir = V(0, 0, -1);
+const center = V(), X = V(), Y = V(), Z = V(0, 0, 1), UP = V(0, 1, 0), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion();
 let roll = 0;
-const far = () => clamp((s.R - FLIGHT.radius) / (FLIGHT.radiusMax - FLIGHT.radius), 0, 1);
+const far = () => clamp((s.R - RECALL.radius) / (RECALL.radiusMax - RECALL.radius));
+const metres = () => mix(CLIMB.lowM, CLIMB.highM, s.high);
 
 function circlePoint(ang, out) {
-  const f = far();
-  center.set(0, FLIGHT.height + FLIGHT.farExtraHeight * f, -(FLIGHT.centerDist + FLIGHT.farExtraDist * f));
-  return out.set(center.x + Math.cos(ang) * s.R, center.y + Math.sin(ang * 2) * .8, center.z + Math.sin(ang) * s.R);
+  center.set(0, s.H, -s.D);
+  return out.set(Math.cos(ang) * s.R, s.H + Math.sin(ang * 2) * .8, -s.D + Math.sin(ang) * s.R);
 }
 const bezier = (o, p0, p1, p2, p3, u) => { const w = 1 - u; return o.set(0, 0, 0).addScaledVector(p0, w * w * w).addScaledVector(p1, 3 * w * w * u).addScaledVector(p2, 3 * w * u * u).addScaledVector(p3, u * u * u); };
-const panOf = () => clamp((pos.x * Math.cos(s.yaw) - pos.z * Math.sin(s.yaw)) / 25, -.7, .7);
-// 近いほど鈴を大きくする
-const bellVol = () => clamp(1.5 / (1 + pos.distanceTo(fist) * .32), .07, .9);
+const panOf = (p = pos) => clamp((p.x * Math.cos(s.yaw) - p.z * Math.sin(s.yaw)) / 25, -.7, .7);
+const bellVol = () => clamp(1.5 / (1 + pos.distanceTo(fist) * .32), .07, .9);   // 近いほど鈴を大きくする
+const after = (ms, f) => setTimeout(() => s.screen === 'play' && f(), ms);
 
-function nextWait(min = 0) { s.look = 'away'; s.left = Math.max(min, mix(LOOK.waitMin, LOOK.waitMax, Math.random())); }
-function begin() {
-  s.clock = 0; s.annoyed = 0; s.valid = false; s.press = false;
-  if (s.mode === 'perch') { s.mode = 'launch'; s.u = 0; s.p0.copy(pos); s.R = FLIGHT.radius; s.ang = -.9; snd.play('flap', .7); snd.ring(.5, 0); }
-  else if (s.mode !== 'circle') { s.mode = 'circle'; s.R = FLIGHT.radius; }
-  nextWait();
+function nextWait(min = 0) { s.look = 'away'; s.used = false; s.left = Math.max(min, mix(LOOK.waitMin, LOOK.waitMax, Math.random())); }
+function sit() {   // 腕の上へ置く
+  s.mode = 'perch'; s.perchT = 9; s.roused = true; s.raise = 1; s.yaw = 0; s.chase = 0; prey.root.visible = false; s.prey.on = false; fx.mark.visible = false;
+  Object.assign(bird.pose, { fold: 1, pitch: 1, legs: 1, flap: 0, fan: 0 });
+}
+function begin() {   // 1日の始まり
+  s.flight = 0; s.log = []; s.todTo = 0; s.tod = 0; world.setTime(0); sit(); s.hood = 1; bird.hood.visible = true; ready();
   setScreen('play');
 }
+function ready() {
+  s.phase = 'ready'; s.readyT = 0; s.high = 0; s.wander = 0; s.clock = 0; s.annoyed = 0; release();
+  s.cur = { m: 0, hit: 3, ret: 0, pts: 0 };
+  $('card').hidden = true; setHud();
+}
+function cast() {   // 鷹を放す
+  if (s.phase !== 'ready' || s.hood > 0) return;
+  s.phase = 'climb'; s.R = CLIMB.radius[0]; s.H = CLIMB.height[0]; s.D = CLIMB.dist[0];
+  launch(RETURN.launch, -.9); s.armV = -3; s.dipV = .35;
+  Object.assign(s.prey, { on: false, wait: PREY.first, n: 0, rustled: false });
+  nextWait(1.5); snd.play('flap', .9); snd.play('flap', .6, .8); snd.ring(.6, 0); fx.burst(fist, 0, 3); setHud();
+}
+function launch(dur, ang) { s.mode = 'launch'; s.u = 0; s.dur = dur; s.p0.copy(pos); s.v0.copy(s.phase === 'climb' || s.screen === 'title' ? a.set(0, 1.2, -8) : a.set(vel.x * .16, 9, vel.z * .16)); if (ang !== undefined) s.ang = ang; }
+
+/* ---------- 指の操作 ---------- */
 function press() {
-  if (s.screen !== 'play' || s.press || s.mode === 'perch') return;
-  s.press = true; s.pressFor = 0; s.pressAt = s.time;
-  s.valid = s.mode === 'circle' && (s.look === 'open' || (s.look === 'tell' && s.left <= LOOK.early));
+  if (s.press || !(s.phase === 'climb' || s.phase === 'recall') || s.mode === 'perch' || s.screen !== 'play') return;
+  s.press = true; s.pressFor = 0;
+  s.valid = s.mode === 'circle' && !s.used && (s.look === 'open' || (s.look === 'tell' && s.left <= LOOK.early));
   snd.setWhistle(true);
 }
 function release() { if (!s.press) return; s.press = false; snd.setWhistle(false); }
-
+// 画面の点から砂地の点を求める
+function groundAt(cx, cy) {
+  camera.updateMatrixWorld();
+  a.set(cx / innerWidth * 2 - 1, 1 - cy / innerHeight * 2, .5).unproject(camera).sub(camera.position).normalize();
+  for (let d = 3, o = 0; d < 95; o = d, d += .8) { b.copy(camera.position).addScaledVector(a, d); if (b.y < ground(b.x, b.z)) { let lo = o, hi = d; for (let i = 0; i < 8; i++) { const m = (lo + hi) / 2; b.copy(camera.position).addScaledVector(a, m); b.y < ground(b.x, b.z) ? hi = m : lo = m; } return b.clone(); } }
+  return null;
+}
+function dive(p) {
+  release(); s.phase = 'dive'; s.mode = 'dive'; s.u = 0; s.dur = pick(DIVE.time, s.high); s.p0.copy(pos); s.v0.copy(vel); s.cur.m = Math.round(metres());
+  target.copy(p); target.y = ground(p.x, p.z);
+  fx.mark.position.copy(target).y += .1; fx.mark.visible = true;
+  chaseDir.subVectors(target, pos).normalize(); snd.ring(.5, panOf()); setHud();
+}
+function strike() {
+  const P = s.prey, d = P.on ? Math.hypot(P.x - target.x, P.z - target.z) : 99, k = d <= DIVE.center ? 0 : d <= DIVE.graze ? 1 : 2;
+  s.cur.hit = k; fx.mark.visible = false; s.shake = calmMotion ? 0 : k ? .5 : 1;
+  if (k < 2) { a.set(P.x, ground(P.x, P.z) + .8, P.z); fx.burst(a, 2.6, k ? 4 : 9); s.slowmo = DIVE.stop; snd.play('land', k ? .7 : 1, 1.25); snd.play('flap', 1, .7); try { navigator.vibrate?.(k ? 20 : 45); } catch {} }
+  else { fx.burst(target, 1.8, 0); snd.play('flap', .9, .7); }
+  if (!k) { P.on = false; prey.root.visible = false; }   // つかんだら、羽根が舞って終わり
+  recall(k, RETURN.rise);
+}
+function recall(k, dur) {
+  s.phase = 'recall'; s.clock = 0; s.used = false;
+  s.R = Math.min(RECALL.radiusMax, RECALL.after[k] + s.wander * 4); s.H = RECALL.height + RECALL.farHeight * far(); s.D = RECALL.dist + RECALL.farDist * far();
+  if (dur) { launch(dur); s.ang = Math.atan2(pos.z + s.D, pos.x) + .5; }
+  nextWait(.6); setHud();
+}
 function called() {
   s.mode = 'back'; s.u = 0; s.p0.copy(pos); s.v0.copy(vel);
-  s.dur = pos.distanceTo(man.upFist()) / RETURN.speed + RETURN.extra;
+  s.dur = pos.distanceTo(man.upFist()) / RETURN.speed + RETURN.extra; s.prey.on = false; prey.root.visible = false;
   snd.ring(.3, panOf());
 }
 function landed() {
-  s.mode = 'perch'; s.perchT = 0; s.roused = false; s.shown = false;
-  release();
+  s.mode = 'perch'; s.phase = 'card'; s.perchT = 0; s.roused = false; release();
   s.dipV = -LAND.dip * (calmMotion ? .3 : 1); s.armV = 1.5;
-  snd.play('land', 1); snd.play('flap', .9, .8); snd.ring(.9, 0); setTimeout(() => snd.ring(.5, 0), 130);
-  setTimeout(() => snd.play('calm', .42), 420);
+  snd.play('land', 1); snd.play('flap', .9, .8); snd.ring(.9, 0); after(130, () => snd.ring(.5, 0)); after(420, () => snd.play('calm', .42));
   try { navigator.vibrate?.(LAND.vibrate); } catch {}
-  puff.forEach(m => { m.visible = true; m.life = 1.6; m.position.copy(fist).add(a.set((Math.random() - .5) * .3, .2 + Math.random() * .2, .1)); m.v.set((Math.random() - .5) * .9, .5 + Math.random() * .5, Math.random() * .3); });
+  fx.burst(a.copy(fist).setY(fist.y + .1), 0, 5);
+  const r = s.cur; r.ret = Math.round(s.clock * 10) / 10;
+  const h = r.hit < 3 ? SCORE.height * (r.m - CLIMB.lowM) / (CLIMB.highM - CLIMB.lowM) * (r.hit === 2 ? .5 : 1) : 0;
+  r.pts = Math.round(h + [SCORE.center, SCORE.graze, 0, 0][r.hit] + SCORE.ret * mix(1, .1, clamp((r.ret - SCORE.retFast) / (SCORE.retSlow - SCORE.retFast))));
+  s.log.push(r); setHud();
+}
+
+/* ---------- 獲物 ---------- */
+function stepPrey(dt) {
+  const P = s.prey;
+  if (s.phase === 'climb' && !P.on && s.mode === 'circle') {
+    P.wait -= dt;
+    if (P.wait < PREY.rustle && !P.rustled && s.look !== 'away') P.wait = Math.max(P.wait, PREY.rustle);   // 笛の合図とは重ねない
+    else if (P.wait < PREY.rustle && !P.rustled) {
+      P.rustled = true; P.dir = Math.random() < .5 ? 1 : -1; const d = pick(PREY.dist, Math.random());
+      P.a = s.yaw * .3 + -P.dir * .2; P.x = -Math.sin(P.a) * d - P.dir * 2; P.z = -Math.cos(P.a) * d;
+      a.set(P.x, ground(P.x, P.z), P.z); fx.burst(a, .7, 0); snd.play('rustle', .8, 1, panOf(a)); after(330, () => snd.play('rustle', .7, 1.15, panOf(a.set(P.x, 0, P.z))));
+    }
+    if (P.wait <= 0 && P.rustled) { P.on = true; P.t = 0; P.n++; P.spd = PREY.speed[s.flight]; prey.root.visible = true; snd.play('flap', .7, 1.7, panOf(a.set(P.x, 0, P.z))); }
+  }
+  if (!P.on) return;
+  P.t += dt;
+  const out = s.phase === 'climb' || s.phase === 'dive' ? 1 : 1.6, w = P.dir * (1.35 + .3 * Math.sin(P.t * 1.7 + P.n) * PREY.weave[s.flight] * 2);
+  const vx = Math.sin(w), vz = -Math.cos(w), sp = P.spd * out * ss(-.3, .5, P.t);
+  P.x += vx * sp * dt; P.z += vz * sp * dt;
+  const g = ground(P.x, P.z), up = ss(0, .6, P.t) * (s.phase === 'recall' ? 1 + P.t * .5 : 1);
+  prey.root.position.set(P.x, g + .35 + up * 1.1 + Math.sin(P.t * 7) * .1, P.z); prey.root.rotation.set(-.12, Math.atan2(vx, vz), -P.dir * .12, 'YXZ'); prey.flap(P.t);
+  if ((P.flapT -= dt) < 0) { P.flapT = .13; snd.play('flap', .16, 1.8, panOf(prey.root.position)); }
+  if (P.t > PREY.stay && s.phase !== 'dive') {   // 草むらへ隠れる
+    P.on = false; prey.root.visible = false; P.rustled = false; P.wait = PREY.gap; fx.burst(a.set(P.x, g, P.z), .7, 0);
+    if (s.phase === 'climb' && P.n >= PREY.count) recall(2, 0), s.cur.hit = 3;
+  }
 }
 
 /* ---------- 鷹 ---------- */
 function stepBird(dt) {
-  const P = bird.pose;
+  const P = bird.pose, hunting = s.phase === 'climb';
   prev.copy(pos);
   let flap = 0, rate = 3, dih = .1, sweep = .12, fold = 0, pitch = 0, fan = .1, legs = 0, wantRoll = 0, watch = 0;
 
+  if (hunting && s.mode === 'circle') {
+    // 昇るほど急降下は速い。でも、昇るほど遠くへ行きたくなる
+    s.high = Math.min(1, s.high + dt / CLIMB.time);
+    s.wander = clamp(s.wander + dt * mix(WANDER.start, WANDER.high, s.high) * Math.pow(WANDER.day, s.flight));
+    s.H = pick(CLIMB.height, s.high); s.D = pick(CLIMB.dist, s.high); s.R = pick(CLIMB.radius, s.high) + s.wander * 6;
+    if (s.wander >= 1 && !s.prey.on) { recall(3, 0); s.annoyed = .8; snd.ring(.3, panOf()); }
+  }
   if (s.mode === 'circle') {
-    const speed = FLIGHT.speed * (s.annoyed > 0 ? 1.35 : s.look === 'open' ? .8 : 1);
-    s.ang += speed / s.R * dt;
-    circlePoint(s.ang, pos);
-    if (s.screen === 'play' && s.press) {
+    const k = damp(.8, dt), f = far();
+    if (s.phase === 'recall' || s.screen !== 'play') { s.H = mix(s.H, RECALL.height + RECALL.farHeight * f, k); s.D = mix(s.D, RECALL.dist + RECALL.farDist * f, k); }
+    s.ang += RECALL.speed * (s.annoyed > 0 ? 1.35 : s.look === 'open' ? .8 : 1) / s.R * dt;
+    circlePoint(s.ang, a); pos.lerp(a, damp(8, dt));
+    if (s.press) {
       s.pressFor += dt;
-      if (s.valid && s.look === 'open' && s.pressFor >= LOOK.hold) { vel.subVectors(pos, prev).divideScalar(dt); called(); return; }
+      if (s.valid && s.look === 'open' && s.pressFor >= LOOK.hold) {
+        if (hunting) { s.valid = false; s.used = true; s.soothed = .6; s.wander = Math.max(0, s.wander - WANDER.calm); s.left = Math.min(s.left, .35); s.pressFor = -9; snd.ring(.5, panOf()); }
+        else { vel.subVectors(pos, prev).divideScalar(dt); called(); return; }
+      }
       if (!s.valid && s.look !== 'open' && s.pressFor > ANNOY.grace) {
-        s.annoyed = .6; s.R = Math.min(FLIGHT.radiusMax, s.R + ANNOY.spread * dt);
+        s.annoyed = .6;
+        if (hunting) s.wander = clamp(s.wander + WANDER.annoy * dt); else s.R = Math.min(RECALL.radiusMax, s.R + ANNOY.spread * dt);
         if (s.look === 'away') s.left = Math.max(s.left, ANNOY.waitMore);
       }
-    }
-    s.annoyed = Math.max(0, s.annoyed - dt);
-    if (!s.press) s.R = Math.max(FLIGHT.radius, s.R - ANNOY.calm * dt);
-    s.left -= dt;
+    } else if (!hunting) s.R = Math.max(RECALL.radius, s.R - ANNOY.relax * dt);
+    s.annoyed = Math.max(0, s.annoyed - dt); s.soothed = Math.max(0, (s.soothed || 0) - dt);
+    if (!(hunting && (s.prey.on || s.prey.rustled) && s.look === 'away')) s.left -= dt;   // 獲物が出ている間は、向かない
     if (s.left <= 0) {
-      if (s.look === 'away') { s.look = 'tell'; s.left = LOOK.tell; if (s.screen === 'play') { snd.ring(.34, panOf()); setTimeout(() => s.screen === 'play' && snd.ring(.3, panOf()), 170); } }
-      else if (s.look === 'tell') { s.look = 'open'; s.left = mix(LOOK.open, LOOK.openFar, far()); }
+      if (s.look === 'away') { s.look = 'tell'; s.left = LOOK.tell; if (s.screen === 'play') { snd.ring(.34, panOf()); after(170, () => snd.ring(.3, panOf())); } }
+      else if (s.look === 'tell') { s.look = 'open'; s.left = mix(LOOK.open, LOOK.openFar, hunting ? 0 : f); }
       else nextWait();
     }
     // ふだんは内へ傾く。前ぶれで水平に戻り、向く時は深く傾いて鷹匠を見る
     X.set(1, 0, 0).applyQuaternion(bird.root.quaternion);
-    const inward = Math.sign(a.subVectors(center, pos).dot(X)) || 1, toMan = Math.sign(a.subVectors(fist, pos).dot(X)) || 1;
-    const tell = s.look === 'tell' ? 1 - s.left / LOOK.tell : 0;
+    const inward = Math.sign(a.subVectors(center, pos).dot(X)) || 1, toMan = Math.sign(a.subVectors(fist, pos).dot(X)) || 1, tell = s.look === 'tell' ? 1 - s.left / LOOK.tell : 0;
     if (s.look === 'away') { wantRoll = -inward * .42; flap = s.annoyed > 0 ? .95 : .55 * ss(.1, .5, Math.sin(s.time * 1.3)); rate = s.annoyed > 0 ? 5 : 3.4; }
     if (s.look === 'tell') { wantRoll = -inward * .42 * (1 - ss(0, .5, tell)) - toMan * .35 * ss(.6, 1, tell); fan = .5; watch = ss(.55, 1, tell); }
     if (s.look === 'open') { wantRoll = -toMan * .8; fan = 1; dih = .2; watch = 1; }
+  } else if (s.mode === 'dive') {
+    s.u = Math.min(1, s.u + dt / s.dur);
+    const e = Math.pow(s.u, 2.1) * .8 + s.u * .2;
+    a.copy(s.p0).addScaledVector(s.v0, .35); a.y += 2.5;
+    c.copy(target); c.y += .9; b.subVectors(s.p0, c).multiplyScalar(.45).add(c); b.y += 4;
+    bezier(pos, s.p0, a, b, c, e);
+    fold = .55 * ss(.08, .3, s.u) * (1 - ss(.9, 1, s.u)); sweep = .95 * ss(.05, .3, s.u); dih = -.05; legs = ss(.86, 1, s.u); fan = ss(.9, 1, s.u); flap = .5 * (1 - ss(0, .15, s.u)); rate = 5;
+    if (s.u >= 1) strike();
   } else if (s.mode === 'back') {
     s.u = Math.min(1, s.u + dt / s.dur);
     const e = 1 - Math.pow(1 - s.u, 1.65);
-    const end = man.upFist(); c.copy(end); c.y += .165;
+    c.copy(man.upFist()); c.y += .165;
     a.copy(s.p0).addScaledVector(s.v0, .7);
     b.subVectors(s.p0, c).setY(0).normalize().multiplyScalar(6).add(c); b.y -= .35;      // 低く入り、最後にふわりと上がる
     bezier(pos, s.p0, a, b, c, e);
     const fl = ss(RETURN.flareAt, RETURN.flareAt + .12, s.u);
     watch = 1;
     flap = mix(s.u < .45 ? .7 : .18, .95, fl); rate = mix(4, 5.2, fl); dih = mix(.06, .3, fl); sweep = mix(.3, -.28, fl); pitch = .95 * fl; fan = mix(.05, 1, fl); legs = fl;
-    if (s.u >= 1) { landed(); }
+    if (s.u >= 1) landed();
   } else if (s.mode === 'launch') {
-    s.u = Math.min(1, s.u + dt / RETURN.launch);
-    s.ang += FLIGHT.speed / s.R * dt;
+    s.u = Math.min(1, s.u + dt / s.dur);
+    s.ang += RECALL.speed / s.R * dt;
     circlePoint(s.ang, c); circlePoint(s.ang - .12, b).sub(c).normalize().multiplyScalar(9).add(c);
-    a.copy(s.p0).add(V(0, 1.2, -8));
+    a.copy(s.p0).add(s.v0);
     bezier(pos, s.p0, a, b, c, mix(s.u * s.u, s.u, .45));
     flap = 1; rate = 5; dih = .15; pitch = .3 * (1 - s.u); fan = .4; legs = 1 - ss(.1, .4, s.u);
     if (s.u >= 1) s.mode = 'circle';
@@ -145,111 +238,157 @@ function stepBird(dt) {
   if (s.mode === 'perch') {
     s.perchT += dt;
     pos.copy(fist); pos.y += .165;
-    flap = .8 * (1 - ss(0, .45, s.perchT)); rate = 5; dih = .35; sweep = -.1; fold = ss(.3, 1, s.perchT); pitch = 1.0; fan = 1 - fold; legs = 1; watch = 1;
+    flap = .8 * (1 - ss(0, .45, s.perchT)); rate = 5; dih = .35; sweep = -.1; fold = ss(.3, 1, s.perchT); pitch = 1.0; fan = 1 - fold; legs = 1; watch = s.phase === 'ready' ? 0 : 1;
     // ひと息ついて、体をふるわせる
     const r = s.perchT - 1.25, sh = r > 0 && r < .55 ? Math.sin(r / .55 * Math.PI) : 0;
-    if (r > 0 && !s.roused) { s.roused = true; snd.ring(.45, 0); setTimeout(() => snd.ring(.35, 0), 120); setTimeout(() => snd.ring(.25, 0), 260); }
+    if (r > 0 && !s.roused) { s.roused = true; snd.ring(.45, 0); after(120, () => snd.ring(.35, 0)); after(260, () => snd.ring(.25, 0)); }
     bird.body.rotation.y = sh * Math.sin(s.perchT * 55) * .16;
     bird.torso.scale.set(1 + sh * .14 + Math.sin(s.perchT * 2.4) * .012, 1 + sh * .14, 1);
-    P.headZ = Math.sin(clamp((s.perchT - 2.4) % 5, 0, 1.4) / 1.4 * Math.PI) * .4;
+    P.headZ = Math.sin(clamp((s.perchT - 2.4) % 5, 0, 1.4) / 1.4 * Math.PI) * .4 * watch;
   } else { P.headZ = 0; bird.body.rotation.y = 0; bird.torso.scale.set(1, 1, 1); }
 
   // 向き
   if (dt > 0) vel.subVectors(pos, prev).divideScalar(dt);
-  if (s.mode === 'perch') Z.set(Math.sin(s.yaw - .45), 0, Math.cos(s.yaw - .45)); else if (vel.lengthSq() > .5) Z.copy(vel).normalize();
+  if (s.mode === 'perch') { const y = s.yaw - (s.phase === 'ready' ? 1.9 : .75); Z.set(Math.sin(y), 0, Math.cos(y)); } else if (vel.lengthSq() > .5) Z.copy(vel).normalize();
   if (watch && s.mode === 'circle') Z.lerp(a.subVectors(fist, pos).normalize(), watch * .5).normalize();   // 体ごとこちらへ向ける
   const fl = s.mode === 'back' ? ss(RETURN.flareAt - .05, 1, s.u) : 0;
   if (fl) { Z.y *= 1 - fl; Z.normalize(); }
   X.crossVectors(UP, Z).normalize(); Y.crossVectors(Z, X);
   roll += (wantRoll - roll) * damp(5, dt);
   q.setFromRotationMatrix(m4.makeBasis(X, Y, Z)).multiply(q2.setFromAxisAngle(a.set(0, 0, 1), roll));
-  bird.root.quaternion.slerp(q, damp(9, dt));
+  bird.root.quaternion.slerp(q, damp(s.mode === 'perch' && s.phase === 'ready' ? 3 : 9, dt));
   bird.root.position.copy(pos);
   // 遠いほど少し大きく描き、小さくて見えなくなるのを防ぐ
   bird.root.scale.setScalar(mix(1, 3.4, ss(4, 30, pos.distanceTo(fist))));
 
   const k = damp(9, dt);
-  P.flap = mix(P.flap, flap, k); P.rate = rate; P.dihedral = mix(P.dihedral, dih, k); P.sweep = mix(P.sweep, sweep, k); P.fold = s.mode === 'perch' ? fold : mix(P.fold, 0, damp(14, dt)); P.pitch = mix(P.pitch, pitch, k); P.fan = mix(P.fan, fan, k); P.legs = mix(P.legs, legs, damp(12, dt));
+  P.flap = mix(P.flap, flap, k); P.rate = rate; P.dihedral = mix(P.dihedral, dih, k); P.sweep = mix(P.sweep, sweep, k); P.fold = s.mode === 'perch' ? fold : mix(P.fold, fold, damp(14, dt)); P.pitch = mix(P.pitch, pitch, k); P.fan = mix(P.fan, fan, k); P.legs = mix(P.legs, legs, damp(12, dt));
   bird.update(dt);
   bird.root.updateMatrixWorld();
-  a.copy(pos).addScaledVector(Z, 5); if (watch) a.lerp(camera.position, watch);
+  // 顔の向き：放す前は遠くの空、急降下は獲物、それ以外は進む先か鷹匠
+  if (s.phase === 'ready') a.set(pos.x - 14 + Math.sin(s.time * .7) * 8, pos.y + 7, pos.z - 30); else if (s.mode === 'dive') a.copy(target); else { a.copy(pos).addScaledVector(Z, 5); if (hunting && s.prey.on) a.copy(prey.root.position); if (watch) a.lerp(camera.position, watch); }
   bird.aim(a, damp(watch ? 10 : 5, dt));
+  if (s.hood > 0 && s.phase === 'ready') {   // 革帽子を外す
+    const h0 = s.hood; s.hood = Math.max(0, s.hood - dt / 1.3); const h = 1 - s.hood, l = ss(.5, 1, h);
+    if (h0 > .5 && s.hood <= .5) { snd.play('rustle', .25, 1.6); snd.ring(.4, 0); }
+    bird.hood.position.set(l * .12, l * .16, l * .05); bird.hood.rotation.z = -l * 1.2; bird.hood.scale.setScalar(1 - ss(.75, 1, h) * .98); bird.hood.visible = s.hood > 0;
+  }
 
   const vol = bellVol();
-  if (P.beat && s.screen === 'play' && s.mode !== 'perch') { if (s.mode === 'back' && s.u > .4 || s.mode === 'launch') snd.play('flap', vol * .8, .9 + Math.random() * .2, panOf()); }
+  if (P.beat && s.screen === 'play' && ((s.mode === 'back' && s.u > .4) || s.mode === 'launch')) snd.play('flap', vol * .8, .9 + Math.random() * .2, panOf());
   s.bellT -= dt;
-  if (s.bellT < 0 && s.mode !== 'perch' && s.screen !== 'title') { snd.ring(vol * .75, panOf()); s.bellT = s.mode === 'back' ? mix(.3, .13, s.u) : 1.1 + Math.random() * .8; }
+  if (s.bellT < 0 && s.mode !== 'perch' && s.screen === 'play') { snd.ring(vol * .75, panOf()); s.bellT = s.mode === 'back' ? mix(.3, .13, s.u) : 1.1 + Math.random() * .8; }
 }
 
-/* ---------- 光の輪、影、羽根 ---------- */
+/* ---------- 光の輪と影 ---------- */
 function stepMarks(dt) {
-  const on = s.screen === 'play' && s.mode === 'circle' && s.look !== 'away', d = camera.position.distanceTo(pos), caught = s.mode === 'back' && s.u < .12;
-  halo.visible = on || caught;
+  const calm = s.soothed > 0, on = s.screen === 'play' && s.mode === 'circle' && s.look !== 'away' && !s.used, d = camera.position.distanceTo(pos), hit = s.mode === 'back' && s.u < .12 ? s.u / .12 : calm ? 1 - s.soothed / .6 : -1;
+  halo.visible = on || hit >= 0;
   if (halo.visible) {
     const u = s.look === 'tell' ? 1 - s.left / LOOK.tell : 1;
     halo.position.copy(pos); halo.quaternion.copy(camera.quaternion);
-    halo.scale.setScalar(d * (caught ? .055 + s.u * .5 : mix(.12, .055, u)));
-    halo.material.opacity = caught ? 1 - s.u / .12 : s.look === 'open' ? 1 : u * .7;
-    halo.material.color.setHex(s.look === 'open' || caught ? 0xffe27a : 0xffffff);
+    halo.scale.setScalar(d * (hit >= 0 ? .055 + hit * .06 : mix(.12, .055, u)));
+    halo.material.opacity = hit >= 0 ? 1 - hit : s.look === 'open' ? 1 : u * .7;
+    halo.material.color.setHex(s.look === 'open' || hit >= 0 ? 0xffe27a : 0xffffff);
   }
+  if (fx.mark.visible) fx.mark.scale.setScalar(mix(3.4, DIVE.center, ss(0, .5, s.u)));
   // 影は手前へずらし、丘に隠れず、いつも鷹の真下に見えるようにする
-  const hd = Math.hypot(pos.x, pos.z) || 1, k = Math.min(hd * .62, 23) / hd;
-  const sh = world.shadow, sx = pos.x * k, sz = pos.z * k, near = ss(4, 25, pos.distanceTo(fist));
-  const gx = mix(pos.x - 1.6, sx, near), gz = mix(pos.z, sz, near), h = ground(gx, gz);
-  sh.position.set(gx, h + .12, gz);
+  const hd = Math.hypot(pos.x, pos.z) || 1, k = s.mode === 'dive' ? mix(Math.min(hd * .62, 23) / hd, 1, s.u) : Math.min(hd * .62, 23) / hd;
+  const sh = world.shadow, near = ss(4, 25, pos.distanceTo(fist)), gx = mix(pos.x - 1.6, pos.x * k, near), gz = mix(pos.z, pos.z * k, near);
+  sh.position.set(gx, ground(gx, gz) + .12, gz);
   a.set(ground(gx - 1, gz) - ground(gx + 1, gz), 2, ground(gx, gz - 1) - ground(gx, gz + 1)).normalize();
   sh.quaternion.setFromUnitVectors(UP, a).multiply(q2.setFromAxisAngle(UP, Math.atan2(Z.x, Z.z) + Math.PI));
   sh.scale.setScalar(mix(1.2, 5.4, near)); sh.visible = s.mode !== 'perch';
-  for (const m of puff) if (m.visible) { m.life -= dt; m.v.multiplyScalar(1 - 1.8 * dt); m.v.y -= .5 * dt; m.position.addScaledVector(m.v, dt); m.rotation.x += dt * 2; m.rotation.z += dt * 3; m.material.opacity = clamp(m.life, 0, 1); if (m.life <= 0) m.visible = false; }
+  fx.step(dt, s.mode === 'dive' && !calmMotion ? ss(.2, .6, s.u) : 0);
 }
 
 /* ---------- 鷹匠とカメラ ---------- */
+const eyePrey = () => s.phase === 'climb' && (s.prey.on || s.prey.rustled);
 function stepMan(dt) {
-  const wantYaw = s.mode === 'perch' ? s.yaw : Math.atan2(-pos.x, -pos.z) * (s.mode === 'back' ? 1 : .8);
+  const P = s.prey, ph = s.phase === 'dive';
+  let yaw = s.yaw, rate = 2.2;
+  if (ph) { yaw = Math.atan2(-target.x, -target.z); rate = 4; }
+  else if (eyePrey()) { yaw = Math.atan2(-(P.x + P.dir * 2.6), -P.z); rate = 4.5; }   // 行く先が見えるように、少し先を見る
+  else if (s.mode !== 'perch') yaw = Math.atan2(-pos.x, -pos.z) * (s.mode === 'back' ? 1 : .8), rate = s.mode === 'back' ? 3 : 2.2;
   // 腕の近くでは体を回さず、狙いを安定させる
-  if (s.mode !== 'back' || s.u < .6) s.yaw += (wantYaw - s.yaw) * damp(s.mode === 'back' ? 3 : 2.2, dt);
-  const up = s.press || s.mode === 'back' || s.mode === 'perch' || (s.mode === 'launch' && s.u < .3);
+  if (s.mode !== 'back' || s.u < .6) s.yaw += Math.atan2(Math.sin(yaw - s.yaw), Math.cos(yaw - s.yaw)) * damp(rate, dt);
+  const up = s.press || s.mode === 'back' || s.mode === 'perch' || (s.mode === 'launch' && s.phase === 'climb' && s.u < .3);
   s.raise += ((up ? 1 : 0) - s.raise) * damp(9, dt);
   s.whistle += ((s.press ? 1 : 0) - s.whistle) * damp(12, dt);
   for (let k = 0; k < 2; k++) { const h = dt / 2; s.dipV += (-LAND.stiff * s.dip - LAND.damp * s.dipV) * h; s.dip += s.dipV * h; s.armV += (-120 * s.armDrop - 10 * s.armV) * h; s.armDrop += s.armV * h; }
   man.root.rotation.y = s.yaw;
   fist.copy(man.update(s.raise, s.whistle, s.armDrop));
-  man.head.rotation.x = s.mode === 'perch' ? 0 : .22; man.head.rotation.y = s.mode === 'perch' ? .35 : 0;
+  man.head.rotation.x = s.mode === 'perch' || eyePrey() ? 0 : .08; man.head.rotation.y = s.mode === 'perch' ? .35 : 0;
 }
+const cam = { p: V(0, 2, 2), pit: .2 };
 function stepCam(dt, snap) {
-  const near = s.mode === 'perch' ? 1 : s.mode === 'back' ? ss(.45, .95, s.u) : s.mode === 'launch' ? 1 - ss(0, .6, s.u) : 0;
+  const near = s.mode === 'perch' ? 1 : s.mode === 'back' ? ss(.45, .95, s.u) : s.mode === 'launch' && s.phase !== 'recall' ? 1 - ss(0, .6, s.u) : 0;
   const cs = Math.cos(s.yaw), sn = Math.sin(s.yaw), lx = mix(-.62, -.52, near), lz = mix(2.15, 1.75, near);
   a.set(lx * cs + lz * sn, mix(1.95, 1.88, near), -lx * sn + lz * cs);
   const k = snap ? 1 : damp(7, dt);
-  stepCam.p.lerp(a, k);
-  // 鷹と、影の落ちる地面の両方が入る高さを見る
-  const hd = Math.hypot(pos.x, pos.z) || 1, el = Math.atan2(pos.y - 1.9, hd), pit = mix(clamp(el * .52, .1, .42), s.screen === 'result' ? -.24 : -.05, near);
-  stepCam.pit = snap ? pit : mix(stepCam.pit, pit, damp(4, dt));
-  camera.position.copy(stepCam.p); camera.position.y += s.dip;
-  camera.rotation.set(stepCam.pit + s.dip * .35, s.yaw, s.dip * .12, 'YXZ');
-  const fov = mix(62, 52, near); if (Math.abs(fov - camera.fov) > .05) { camera.fov = mix(camera.fov, fov, k); camera.updateProjectionMatrix(); }
+  cam.p.lerp(a, k);
+  // 鷹と、影の落ちる地面の両方が入る高さを見る。獲物が出たら地面へ目を下ろす
+  const el = Math.atan2(pos.y - 1.9, Math.hypot(pos.x, pos.z) || 1), pit = eyePrey() ? .1 : mix(clamp(el * .52, .1, .42), s.screen === 'result' ? -.24 : -.05, near);
+  cam.pit = snap ? pit : mix(cam.pit, pit, damp(4, dt));
+  camera.position.copy(cam.p); camera.position.y += s.dip;
+  camera.rotation.set(cam.pit + s.dip * .35, s.yaw, s.dip * .12, 'YXZ');
+  let fov = mix(62, 52, near);
+  // 急降下の時だけ、鷹のすぐ後ろへ移る
+  s.chase = mix(s.chase, s.mode === 'dive' && !calmMotion ? 1 : 0, damp(s.mode === 'dive' ? 9 : 3.2, dt)); if (s.chase < .003 && s.mode !== 'dive') s.chase = 0;
+  if (s.mode === 'dive') { chaseDir.lerp(a.copy(vel).normalize(), damp(7, dt)).normalize(); cam.c = b.copy(pos).addScaledVector(chaseDir, -5.2).addScaledVector(UP, 1.1).clone(); cam.c.y = Math.max(cam.c.y, ground(cam.c.x, cam.c.z) + 1.2); }
+  if (s.chase && cam.c) { const w = ss(0, 1, s.chase); 
+    // 位置をずらしたあと、鷹が必ず画面に入るように見直す（傾きは付けない）
+    camera.getWorldDirection(c); camera.position.lerp(cam.c, w);
+    a.copy(pos).addScaledVector(chaseDir, s.mode === 'dive' ? 5 : 0).sub(camera.position).normalize(); c.lerp(a, w).normalize();
+    camera.quaternion.setFromRotationMatrix(m4.lookAt(camera.position, a.copy(camera.position).add(c), UP)); fov = mix(fov, 74, w); }
+  if (s.shake > .01) { s.shake *= Math.exp(-6 * dt); camera.position.x += (Math.random() - .5) * s.shake * .3; camera.position.y += (Math.random() - .5) * s.shake * .3; }
+  if (Math.abs(fov - camera.fov) > .05) { camera.fov = snap ? fov : mix(camera.fov, fov, k); camera.updateProjectionMatrix(); }
 }
-stepCam.p = V(0, 2, 2); stepCam.pit = .2;
+
+/* ---------- 画面の文字 ---------- */
+let hudTxt = '', hudBar = -1;
+function setHud() {
+  const p = s.phase; $('meter').hidden = p !== 'climb'; $('flick').toggleAttribute('hidden', p !== 'ready' || s.hood > 0); $('dayName').textContent = p === 'ready' ? t('day')[s.flight] : ''; $('clock').textContent = hudTxt = '';
+}
+function drawHud() {
+  let x = '';
+  if (s.phase === 'climb') x = unit(Math.round(metres()), 'meter');
+  else if (s.phase === 'dive') x = unit(Math.round(pick(DIVE.kmh, s.high) * ss(-.1, .85, s.u) / 5) * 5, 'kilometer-per-hour');
+  else if (s.phase === 'recall' || s.phase === 'card') x = num(s.clock);
+  if (x !== hudTxt) $('clock').textContent = hudTxt = x;
+  if (s.phase === 'climb') { const w = Math.round(s.wander * 50); if (w !== hudBar) { hudBar = w; $('meterIn').style.transform = `scaleX(${w / 50})`; $('meter').classList.toggle('hot', s.wander > .7); } }
+}
+function row(k, v) { const d = document.createElement('div'), x = document.createElement('dt'), y = document.createElement('dd'); x.textContent = k; y.textContent = v; d.append(x, y); return d; }
+const lines = r => [...(r.hit < 3 ? [row(t('dive'), unit(r.m, 'meter'))] : []), row(t('prey'), t('hit')[r.hit]), row(t('ret'), t('sec', num(r.ret)))];
+function showCard() { const r = s.cur; $('cardPts').textContent = t('pts', num(r.pts, 0)); $('cardList').replaceChildren(...lines(r)); $('card').hidden = false; }
+function nextFlight() {
+  if (s.phase !== 'card' || $('card').hidden) return;
+  if (s.flight === 2) { $('card').hidden = true; return showResult(); }
+  s.flight++; s.todTo = s.flight; ready();
+}
 
 /* ---------- 毎コマ ---------- */
-let last = 0, slow = 0, count = 0, paused = false, ready = false, clockTxt = '', windT = 0;
+let last = 0, slow = 0, count = 0, paused = false, ok = false, windT = 0;
 function step(dt) {
+  if (s.slowmo > 0) { s.slowmo -= dt; dt *= .12; }
   s.time += dt;
-  stepMan(dt); stepBird(dt); stepCam(dt); stepMarks(dt);
+  if (s.tod !== s.todTo) { const d = s.todTo - s.tod; s.tod = Math.abs(d) < .005 ? s.todTo : s.tod + Math.sign(d) * Math.min(Math.abs(d), dt * .7); world.setTime(s.tod); }
+  stepMan(dt); stepPrey(dt); stepBird(dt); stepCam(dt); stepMarks(dt);
   if (s.screen === 'play') {
-    if (s.mode !== 'perch') s.clock += dt;
-    const x = num(s.clock); if (x !== clockTxt) $('clock').textContent = clockTxt = x;
-    if (s.mode === 'perch' && s.perchT > RETURN.resultDelay) showResult();
+    if (s.phase === 'recall' && s.mode !== 'launch') s.clock += dt;
+    if (s.phase === 'ready') { s.readyT += dt; if ($('flick').hasAttribute('hidden') && s.hood <= 0) setHud(); }
+    if (s.phase === 'card') { if (s.perchT > RETURN.card && $('card').hidden) showCard(); if (s.perchT > RETURN.card + RETURN.cardStay) nextFlight(); }
+    drawHud();
   }
   if ((windT -= dt) < 0) {
     windT = .1;
     // 近づくと風切り音が強まり、乗った瞬間に静まる
-    if (s.mode === 'perch') snd.setWind(.05, 0); else if (s.mode === 'back') snd.setWind(mix(.16, .5, ss(.2, .75, s.u)), mix(.1, 1, s.u)); else snd.setWind(.16 + far() * .12, .1);
+    if (s.mode === 'perch') snd.setWind(.06, 0); else if (s.mode === 'dive') snd.setWind(mix(.2, .95, s.u), .3 + s.u * .7); else if (s.mode === 'back') snd.setWind(mix(.16, .5, ss(.2, .75, s.u)), mix(.1, 1, s.u)); else snd.setWind(.16 + s.high * .12, .1);
   }
 }
 function frame(now) {
   requestAnimationFrame(frame);
-  if (paused || !ready) { last = now; return; }
+  if (paused || !ok) { last = now; return; }
   const raw = (now - last) / 1000;
   if (mobile && s.screen !== 'play' && raw < .03) return;      // 遊んでいない間は控えめに描く
   last = now;
@@ -263,21 +402,22 @@ function frame(now) {
 /* ---------- 画面の切り替え ---------- */
 function setScreen(n) { s.screen = n; document.body.dataset.screen = n; $('result').hidden = n !== 'result'; }
 function showResult() {
-  const v = Math.round(s.clock * 10) / 10, old = parseFloat(store.get('best')) || Infinity, nb = v < old;
-  if (nb) store.set('best', v);
-  s.score = v; s.nb = nb; s.best = Math.min(v, old);
-  drawResult(); $('shareAlt').hidden = true; setScreen('result');
+  const v = s.log.reduce((x, r) => x + r.pts, 0), old = +store.get('bestDay') || 0;
+  s.nb = v > old; if (s.nb) store.set('bestDay', v);
+  s.score = v; s.best = Math.max(v, old); s.top = Math.max(...s.log.map(r => r.m));
+  $('score').textContent = t('pts', num(v, 0)); $('best').textContent = s.nb ? t('nb') : t('best', num(s.best, 0));
+  $('days').replaceChildren(...s.log.map((r, i) => row(t('day')[i], num(r.pts, 0))));
+  $('shareAlt').hidden = true; setScreen('result');
   if (desktop) $('again').focus({ preventScroll: true });
 }
-function drawResult() { $('score').textContent = t('sec', num(s.score)); $('best').textContent = s.nb ? t('nb') : t('best', num(s.best)); }
 function drawLang() {
-  const h = t('how5'), list = [h[0], h[1], desktop ? h[3] : h[2], h[4], h[5]];
+  const h = t('steps'), list = [h[desktop ? 1 : 0], h[2], h[3], h[desktop ? 5 : 4] + (/ja|zh|th/.test(lang()) && lang() !== 'th' ? '' : ' ') + h[6], h[7], h[8]];
   $('steps').replaceChildren(...list.map(x => Object.assign(document.createElement('li'), { textContent: x })));
-  $('start').textContent = t(ready ? 'start' : 'loading');
+  $('start').textContent = t(ok ? 'start' : 'loading');
 }
-function goHome() { if (s.mode === 'perch') { s.mode = 'launch'; s.u = 0; s.p0.copy(pos); s.R = FLIGHT.radius; s.ang = -.9; } nextWait(); setScreen('title'); snd.setWhistle(false); }
+function goHome() { s.phase = ''; s.todTo = 0; setScreen('title'); if (s.mode === 'perch') { s.R = RECALL.radius; s.H = RECALL.height; s.D = RECALL.dist; launch(RETURN.launch, -.9); } nextWait(); snd.setWhistle(false); }
 
-const shareText = () => t('st', num(s.score)) + ' #techgym';
+const shareText = () => t('st', num(s.score, 0), unit(Math.max(s.top, 0), 'meter')) + ' #techgym';
 $('share').onclick = async () => {
   const text = shareText();
   if (navigator.share && !desktop) { try { await navigator.share({ text, url: SHARE_URL }); return; } catch (e) { if (e.name === 'AbortError') return; } }
@@ -286,8 +426,12 @@ $('share').onclick = async () => {
   $('sc').textContent = t('copy'); $('shareAlt').hidden = false;
 };
 $('sc').onclick = async () => { try { await navigator.clipboard.writeText(shareText() + '\n' + SHARE_URL); $('sc').textContent = t('copied'); } catch {} };
-$('start').onclick = $('again').onclick = () => { snd.unlock(); begin(); };
+$('start').onclick = $('again').onclick = () => {
+  snd.unlock(); $('fade').classList.add('on');
+  setTimeout(() => { begin(); step(.016); stepCam(.016, true); $('fade').classList.remove('on'); }, 260);
+};
 $('home').onclick = goHome;
+$('card').onclick = nextFlight;
 $('howBtn').onclick = () => { $('how').hidden = false; paused = true; $('howClose').focus({ preventScroll: true }); $('how').scrollTop = 0; };
 const closeHow = () => { $('how').hidden = true; paused = document.hidden; $('howBtn').focus({ preventScroll: true }); };
 $('howClose').onclick = closeHow;
@@ -298,13 +442,23 @@ $('sound').onclick = () => { sound = !sound; store.set('sound', sound ? 1 : 0); 
 $('lang').append(...LANGS.map(([k, n]) => new Option(n, k)));
 $('lang').onchange = e => { setLang(e.target.value, true); drawLang(); };
 
-canvas.addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); try { canvas.setPointerCapture(e.pointerId); } catch {} press(); });
+let downY = null;
+canvas.addEventListener('pointerdown', e => {
+  if (e.button || s.screen !== 'play') return; e.preventDefault(); try { canvas.setPointerCapture(e.pointerId); } catch {}
+  if (s.phase === 'ready') { downY = e.clientY; return; }
+  if (s.phase === 'card') return nextFlight();
+  // 獲物が出ている時に地面を押したら急降下。空を押したら笛
+  if (s.phase === 'climb' && s.prey.on && s.mode === 'circle') { const p = groundAt(e.clientX, e.clientY); if (p) return dive(p); }
+  press();
+});
+canvas.addEventListener('pointermove', e => { if (downY !== null && downY - e.clientY > 34) { downY = null; cast(); } });
+canvas.addEventListener('pointerup', () => { if (downY !== null) { downY = null; cast(); } });   // はじけなくても、押せば放せる
 for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(n, release);
 addEventListener('pointerup', () => { if (s.screen !== 'title') snd.unlock(); });   // iPhoneで音が中断された後の復帰
 addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('keydown', e => {
   if (e.key === 'Escape' && !$('how').hidden) closeHow();
-  if (e.code === 'Space' && s.screen === 'play') { e.preventDefault(); if (!e.repeat) press(); }
+  if (e.code === 'Space' && s.screen === 'play') { e.preventDefault(); if (e.repeat) return; s.phase === 'ready' ? cast() : s.phase === 'card' ? nextFlight() : press(); }
 });
 addEventListener('keyup', e => { if (e.code === 'Space') { if (s.screen === 'play') e.preventDefault(); release(); } });
 addEventListener('blur', release);
@@ -312,11 +466,11 @@ document.addEventListener('visibilitychange', () => { release(); paused = docume
 
 /* ---------- 準備。音と描画の用意が済んでから、開始ボタンを押せるようにする ---------- */
 setLang(detect()); $('lang').value = lang(); drawLang();
-resize(); stepMan(.016); stepBird(.016); stepCam(.016, true);
+resize(); stepMan(.016); stepBird(.016); stepCam(.016, true); stepMarks(.016);
 // 隠れている部品も含めて、先に描画の準備をすませる
-const all = []; scene.traverse(o => { if (!o.visible) { all.push(o); o.visible = true; } });
+const hid = []; scene.traverse(o => { if (!o.visible) { hid.push(o); o.visible = true; } });
 renderer.compile(scene, camera); renderer.render(scene, camera);
-all.forEach(o => o.visible = false);
+hid.forEach(o => o.visible = false);
 requestAnimationFrame(frame);
-snd.prepare().catch(e => console.warn('audio', e)).then(() => { drawSound(); ready = true; $('start').disabled = false; drawLang(); });
-if (new URLSearchParams(location.search).has('debug')) window.game = { s, press, release, step, snd, pos, renderer, camera, bird, render: () => renderer.render(scene, camera), pause: v => paused = v };
+snd.prepare().catch(e => console.warn('audio', e)).then(() => { drawSound(); ok = true; $('start').disabled = false; drawLang(); });
+if (new URLSearchParams(location.search).has('debug')) window.game = { s, showCard, showResult, setScreen, drawLang, press, release, cast, dive, nextFlight, groundAt, step, snd, pos, renderer, camera, bird, V, render: () => renderer.render(scene, camera), pause: v => paused = v };
