@@ -12,7 +12,7 @@
 <meta property="og:url" content="https://techgymjp.github.io/takagari/">
 <meta property="og:image" content="https://techgymjp.github.io/takagari/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="manifest" href="manifest.webmanifest"><!-- @web-only -->
 <link rel="apple-touch-icon" href="img/icon-192.png">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="css/style.css">
@@ -33,11 +33,18 @@
   <button id="kBack" type="button" data-t="home">タイトルへ</button>
 </section>
 <svg id="flick" viewBox="0 0 48 72" aria-hidden="true" hidden><path d="M10 28 24 14l14 14"/><path d="M10 46 24 32l14 14"/><path d="M10 64 24 50l14 14"/></svg>
-<div id="card" class="panel" role="status" hidden><p id="cardPts"></p><dl id="cardList"></dl></div>
+<div id="card" class="panel" role="status" hidden><p id="cardPts"></p><dl id="cardList"></dl><button id="redo" class="main" type="button" hidden></button></div>
 <div id="fade"></div>
 <button id="sound" class="round" type="button" data-a="sound" aria-pressed="true">
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path class="on" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>
 </button>
+
+<button id="pauseBtn" class="round" type="button" data-a="pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5v14M15.5 5v14"/></svg></button>
+<section id="pause" class="panel" role="dialog" aria-modal="true" aria-labelledby="pauseT" hidden>
+  <h2 id="pauseT" data-t="pause">ポーズ</h2>
+  <button id="resume" class="main" type="button" data-t="resume">再開</button>
+  <button id="quit" type="button" data-t="home">タイトルへ</button>
+</section>
 
 <main id="title">
   <h1 data-t="title">鷹狩り</h1>
@@ -54,6 +61,7 @@
     <h2 id="howT" data-t="how">遊び方</h2>
     <ol id="steps"></ol>
     <button id="howClose" class="main" type="button" data-t="close">とじる</button>
+    <p id="legal"><a id="privacy" target="_blank" rel="noopener" data-t="privacy">プライバシーポリシー</a><button id="adset" type="button" data-t="adset" hidden>広告の設定</button><span id="ver"></span></p>
   </div>
 </section>
 
@@ -68,12 +76,10 @@
     <button id="share" type="button" data-t="share">シェア</button>
     <button id="home" type="button" data-t="home">タイトルへ</button>
   </div>
-  <div id="shareAlt" class="row" hidden>
-    <a id="sx" target="_blank" rel="noopener">X</a>
-    <a id="sl" target="_blank" rel="noopener">LINE</a>
-    <button id="sc" type="button" data-t="copy">コピー</button>
-  </div>
+  <div id="shareAlt" class="row" hidden><a id="sx" target="_blank" rel="noopener">X</a><a id="sl" target="_blank" rel="noopener">LINE</a><button id="sc" type="button" data-t="copy">コピー</button></div><!-- @web-only -->
 </section>
+<script src="js/ads-config.js"></script>
+<script src="js/build-info.js"></script>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>

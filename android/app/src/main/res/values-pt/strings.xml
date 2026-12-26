@@ -1,2 +1,5 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources><string name="app_name">Falcão, volte para casa</string></resources>
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Falcoaria</string>
+    <string name="title_activity_main">Falcoaria</string>
+</resources>

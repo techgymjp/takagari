@@ -1,2 +1,5 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources><string name="app_name">매야, 돌아와</string></resources>
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">매사냥</string>
+    <string name="title_activity_main">매사냥</string>
+</resources>

@@ -1,7 +1,7 @@
 // 腕に降りる瞬間の写真。遊んだ画面から切り取り、結果に貼る。
 import { SHARE_URL } from './config.js';
 const N = 640, make = () => Object.assign(document.createElement('canvas'), { width: N, height: N });
-let shot = null, best = null, bestPts = -1, blob = null;
+let shot = null, best = null, bestPts = -1, blob = null, back = null;
 
 export function reset() { best = null; bestPts = -1; blob = null; }
 // 描いた直後の画面から、鷹を中心に正方形で切り取る。cx, cy は 0〜1
@@ -9,7 +9,8 @@ export function snap(view, cx, cy, half) {
   const c = shot || (shot = make()), h = Math.min(half * view.height, view.width / 2, view.height / 2), x = Math.min(view.width - 2 * h, Math.max(0, cx * view.width - h)), y = Math.min(view.height - 2 * h, Math.max(0, cy * view.height - h));
   c.getContext('2d').drawImage(view, x, y, 2 * h, 2 * h, 0, 0, N, N);
 }
-export function keep(pts) { if (shot && pts > bestPts) { bestPts = pts; [best, shot] = [shot, best]; } }
+export function keep(pts) { back = null; if (shot && pts > bestPts) { const p = bestPts; back = () => { [best, shot] = [shot, best]; bestPts = p; }; bestPts = pts; [best, shot] = [shot, best]; } }
+export function undo() { back?.(); back = null; }   // 飛ばし直す時、その回の写真を取り消す
 // 文字は送る時にその言語で書き入れる。画像だけが送られても、点と行き先が分かる
 export function show(el, title, score) {
   blob = null; el.hidden = !best; if (!best) return;

@@ -1,2 +1,5 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources><string name="app_name">เหยี่ยวเอ๋ย กลับมา</string></resources>
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">เหยี่ยวเอ๋ย กลับมา</string>
+    <string name="title_activity_main">เหยี่ยวเอ๋ย กลับมา</string>
+</resources>

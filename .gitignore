@@ -1,6 +1,4 @@
-android/.gradle/
-android/build/
-android/app/build/
-android/local.properties
+node_modules/
+www/
 *.jks
-*.keystore
+.DS_Store

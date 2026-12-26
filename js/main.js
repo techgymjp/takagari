@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three.min.js';
-import { CLIMB, WANDER, PREY, DIVE, RECALL, LOOK, ANNOY, RETURN, SCORE, LAND, KINDS, BOND, WIND, SHARE_URL } from './config.js';
+import { CLIMB, WANDER, PREY, DIVE, RECALL, LOOK, ANNOY, RETURN, SCORE, LAND, KINDS, BOND, WIND, REDO, SHARE_URL } from './config.js';
 import { LANGS, detect, setLang, lang, t, num, unit } from './i18n.js';
 import * as snd from './audio.js';
 import { scene as musicFor } from './music.js';
@@ -9,6 +9,7 @@ import { createWorld, createFalconer, ground } from './world.js';
 import { createPrey } from './prey.js';
 import { createFx } from './fx.js';
 import * as photo from './photo.js';
+import { Ads } from './ads.js';
 
 const $ = id => document.getElementById(id);
 const store = { get(k) { try { return localStorage.getItem('takagari.' + k); } catch { return null; } }, set(k, v) { try { localStorage.setItem('takagari.' + k, v); } catch {} } };
@@ -49,7 +50,7 @@ const s = {
   high: 0, wander: 0, look: 'away', left: 2.5, press: false, pressFor: 0, valid: false, used: false, annoyed: 0,
   u: 0, dur: 1, p0: V(), v0: V(), raise: 0, whistle: 0, dip: 0, dipV: 0, armDrop: 0, armV: 0, yaw: 0, chase: 0, shake: 0,
   perchT: 0, roused: false, bellT: 0, hood: 0,
-  kind: kind0, K: KINDS[kind0], daily: '', rnd: Math.random, plan: null, wind: V(), bond: 0,
+  kind: kind0, K: KINDS[kind0], redo: 0, daily: '', rnd: Math.random, plan: null, wind: V(), bond: 0,
   flight: 0, tod: 0, todTo: 0, log: [], cur: null,
   prey: { on: false, wait: 0, n: 0, t: 0, x: 0, z: 0, dir: 0, spd: 5, rustled: false, flapT: 0 },
 };
@@ -83,13 +84,15 @@ function plan(key) {
 }
 function setWind() { const w = s.daily ? s.plan.wind[s.flight] : [0, 0]; s.wind.set(w[0], 0, w[1]); }
 function begin(daily) {   // 1日の始まり
-  s.daily = daily ? today() : ''; s.plan = daily ? plan(s.daily) : null; s.rnd = daily ? rng(s.plan.seed) : Math.random;
+  s.daily = daily ? today() : ''; s.redo = 0; s.plan = plan(daily ? s.daily : Math.floor(Math.random() * 1e8));
   wear(daily ? s.plan.kind : clamp(+(store.get('kind') ?? 1) || 0, 0, 2) | 0);
   photo.reset(); s.flight = 0; s.log = []; s.todTo = 0; s.tod = 0; world.setTime(0); sit(); s.hood = 1; bird.hood.visible = true; ready();
   setScreen('play');
 }
 function ready() {
-  setWind(); s.phase = 'ready'; s.readyT = 0; s.high = 0; s.wander = 0; s.clock = 0; s.annoyed = 0; release();
+  // 飛ばすたびに乱数の種を決め直す。飛ばし直しでは、同じ条件がもう一度出る
+  s.rnd = rng((s.plan.seed + s.flight * 104729) % 2147483645 + 1); for (let i = 0; i < 4; i++) s.rnd();
+  setWind(); s.sulked = false; s.phase = 'ready'; s.readyT = 0; s.high = 0; s.wander = 0; s.clock = 0; s.annoyed = 0; release();
   s.cur = { m: 0, hit: 3, ret: 0, pts: 0 };
   $('card').hidden = true; setHud();
 }
@@ -161,7 +164,7 @@ function stepPrey(dt) {
     P.wait -= dt;
     if (P.wait < PREY.rustle && !P.rustled && s.look !== 'away') P.wait = Math.max(P.wait, PREY.rustle);   // 笛の合図とは重ねない
     else if (P.wait < PREY.rustle && !P.rustled) {
-      const g = s.plan ? s.plan.prey[s.flight * 6 + P.n] : [Math.random(), Math.random()];
+      const g = s.plan.prey[s.flight * 6 + P.n];
       P.rustled = true; P.dir = g[0] < .5 ? 1 : -1; const d = pick(PREY.dist, g[1]);
       P.a = s.yaw * .3 + -P.dir * .2; P.x = -Math.sin(P.a) * d - P.dir * 2; P.z = -Math.cos(P.a) * d;
       a.set(P.x, ground(P.x, P.z), P.z); fx.burst(a, .7, 0); snd.play('rustle', .8, 1, panOf(a)); after(330, () => snd.play('rustle', .7, 1.15, panOf(a.set(P.x, 0, P.z))));
@@ -381,7 +384,18 @@ function drawHud() {
 }
 function row(k, v) { const d = document.createElement('div'), x = document.createElement('dt'), y = document.createElement('dd'); x.textContent = k; y.textContent = v; d.append(x, y); return d; }
 const lines = r => [...(r.hit < 3 ? [row(t('dive'), unit(r.m, 'meter'))] : []), row(t('prey'), t('hit')[r.hit]), row(t('ret'), t('sec', num(r.ret)))];
-function showCard() { const r = s.cur; $('cardPts').textContent = t('pts', num(r.pts, 0)); $('cardList').replaceChildren(...lines(r)); $('card').hidden = false; }
+function showCard() { const r = s.cur; $('cardPts').textContent = t('pts', num(r.pts, 0)); $('cardList').replaceChildren(...lines(r));
+  // 獲物を逃した回だけ、広告を見て飛ばし直せる（アプリのみ）。「今日の空」は全員同じ条件なので出さない
+  const left = REDO.max - s.redo; s.offer = Ads.canReward && !s.daily && r.hit > 1 && left > 0;
+  $('redo').hidden = !s.offer; $('redo').disabled = false; $('redo').textContent = `▶ ${t('redo')} (${num(left, 0)})`;
+  $('card').hidden = false; }
+$('redo').onclick = async e => {
+  e.stopPropagation(); if (busy || s.phase !== 'card') return;
+  busy = true; sync(); $('redo').disabled = true; $('redo').textContent = t('loading');
+  const r = await Ads.showRewarded(); busy = false; sync();
+  if (r !== 'rewarded') return nextFlight();   // 最後まで見なかった、または読み込めなかった時は、そのまま先へ
+  s.redo++; s.log.pop(); photo.undo(); store.set('bond' + s.kind, Math.max(0, (+store.get('bond' + s.kind) || 0) - 1)); s.bond = bondOf(s.kind); ready();
+};
 function nextFlight() {
   if (s.phase !== 'card' || $('card').hidden) return;
   if (s.flight === 2) { $('card').hidden = true; return showResult(); }
@@ -389,7 +403,7 @@ function nextFlight() {
 }
 
 /* ---------- 毎コマ ---------- */
-let last = 0, slow = 0, count = 0, paused = false, ok = false, windT = 0;
+let last = 0, slow = 0, count = 0, paused = false, held = false, busy = false, frozen = false, ok = false, windT = 0;
 function step(dt) {
   if (s.slowmo > 0) { s.slowmo -= dt; dt *= .12; }
   s.time += dt;
@@ -398,7 +412,7 @@ function step(dt) {
   if (s.screen === 'play') {
     if (s.phase === 'recall' && s.mode !== 'launch') s.clock += dt;
     if (s.phase === 'ready') { s.readyT += dt; if ($('flick').hasAttribute('hidden') && s.hood <= 0) setHud(); }
-    if (s.phase === 'card') { if (s.perchT > RETURN.card && $('card').hidden) showCard(); if (s.perchT > RETURN.card + RETURN.cardStay) nextFlight(); }
+    if (s.phase === 'card') { if (s.perchT > RETURN.card && $('card').hidden) showCard(); if (s.perchT > RETURN.card + (s.offer ? REDO.stay : RETURN.cardStay)) nextFlight(); }
     drawHud();
   }
   if ((windT -= dt) < 0) {
@@ -429,7 +443,21 @@ function frame(now) {
 }
 
 /* ---------- 画面の切り替え ---------- */
-function setScreen(n) { s.screen = n; document.body.dataset.screen = n; $('result').hidden = n !== 'result'; $('select').hidden = n !== 'select'; if (n !== 'play') $('card').hidden = true; }
+function setScreen(n) { s.screen = n; document.body.dataset.screen = n; $('result').hidden = n !== 'result'; $('select').hidden = n !== 'select'; if (n !== 'play') $('card').hidden = true; sync(); }
+// 動きを止める場面と、バナー広告を出す場面（タイトル、遊び方、ポーズ、結果）をそろえる
+function sync() {
+  const how = !$('how').hidden; paused = document.hidden || how || held || busy || frozen;
+  $('pause').hidden = !held || busy;
+  const ad = !busy && (how || held || s.screen === 'title' || s.screen === 'result'); Ads.setBanner(ad); document.body.classList.toggle('ad', ad && Ads.hasBanner);
+}
+function hold() { if (s.screen !== 'play' || held || busy) return; held = true; release(); downY = null; snd.setWind(.06, 0); snd.setMusic([.5, .3, 0, 0]); sync(); $('resume').focus({ preventScroll: true }); }
+function unhold() { held = false; sync(); }
+// 全画面広告（アプリのみ）を見てから次へ進む。広告がなければすぐ進む
+async function withAd(next) {
+  if (busy) return;
+  if (Ads.available) { busy = true; sync(); $('fade').classList.add('on'); await Ads.showInterstitial(3000); busy = false; $('fade').classList.remove('on'); sync(); }
+  next();
+}
 function showResult() {
   const v = s.log.reduce((x, r) => x + r.pts, 0), old = +store.get('bestDay') || 0;
   s.nb = !s.daily && v > old; if (s.nb) store.set('bestDay', v);
@@ -438,34 +466,46 @@ function showResult() {
   $('score').textContent = t('pts', num(v, 0)); $('best').textContent = s.daily ? t('done') : s.nb ? t('nb') : t('best', num(s.best, 0));
   $('days').replaceChildren(...s.log.map((r, i) => row(t('day')[i], num(r.pts, 0))));
   photo.show($('photo'), t('title'), t('pts', num(v, 0)));
-  $('shareAlt').hidden = true; $('again').hidden = !!s.daily; $('resT').textContent = t(s.daily ? 'daily' : 'total'); setScreen('result');
+  $('shareAlt').hidden = true; // @web-only
+  $('again').hidden = !!s.daily; $('resT').textContent = t(s.daily ? 'daily' : 'total') + (s.redo ? ' · ' + t('redone', num(s.redo, 0)) : ''); setScreen('result');
   if (desktop && !s.daily) $('again').focus({ preventScroll: true });
 }
 function drawLang() {
+  $('privacy').href = 'https://techgym.jp/privacy-policy' + (lang() === 'ja' ? '/' : '-en/');
   const h = t('steps'), list = [h[desktop ? 1 : 0], h[2], h[3], h[desktop ? 5 : 4] + (/ja|zh|th/.test(lang()) && lang() !== 'th' ? '' : ' ') + h[6], h[7], h[8], t('stepBond'), t('stepDaily')];
   $('steps').replaceChildren(...list.map(x => Object.assign(document.createElement('li'), { textContent: x })));
   $('start').textContent = t(ok ? 'start' : 'loading');
 }
-function goHome() { s.phase = ''; if (s.daily) { s.daily = ''; s.rnd = Math.random; wear(clamp(+(store.get('kind') ?? 1) || 0, 0, 2) | 0); } s.todTo = 0; setScreen('title'); if (s.mode === 'perch') { s.R = RECALL.radius; s.H = RECALL.height; s.D = RECALL.dist; launch(RETURN.launch, -.9); } nextWait(); snd.setWhistle(false); }
+function goHome() {
+  held = false; s.phase = ''; s.slowmo = 0; s.prey.on = false; prey.root.visible = false; fx.mark.visible = false; if (s.hood) { s.hood = 0; bird.hood.visible = false; }
+  if (s.daily) { s.daily = ''; s.rnd = Math.random; wear(clamp(+(store.get('kind') ?? 1) || 0, 0, 2) | 0); } s.todTo = 0; setScreen('title'); if (s.mode !== 'circle') { s.R = RECALL.radius; s.H = RECALL.height; s.D = RECALL.dist; launch(RETURN.launch, -.9); } nextWait(); snd.setWhistle(false);
+}
 
-const app = window.TakagariApp;   // Androidアプリの中で動いている時だけある
-const shareText = () => (s.daily ? t('daily') + ' ' + new Intl.DateTimeFormat(lang() + '-u-nu-latn-ca-gregory', { month: 'numeric', day: 'numeric' }).format(new Date()) + '\n' : '') + t('st', num(s.score, 0), unit(Math.max(s.top, 0), 'meter')) + ' #techgym';
+/* ---------- アプリ（Capacitor）。ウェブ版では native は null ---------- */
+const cap = window.Capacitor, native = cap?.isNativePlatform?.() ? cap.Plugins : null;
+async function appShare(text, img) {
+  let files; if (img) try { files = [(await native.Filesystem.writeFile({ path: 'takagari.jpg', data: img.split(',')[1], directory: 'CACHE' })).uri]; } catch {}   // 写真を置けない時は文だけ送る
+  try { await native.Share.share(files ? { text, files } : { text }); } catch {}
+}
+// 戻るボタン：プレイ中はポーズ、ポーズ中は再開、遊び方は閉じる、鷹選びはタイトルへ、ほかはアプリを終える
+native?.App?.addListener('backButton', () => { if (busy) return; if (!$('how').hidden) closeHow(); else if (held) withAd(unhold); else if (s.screen === 'play') hold(); else if (s.screen === 'select') goHome(); else native.App.exitApp(); });
+const shareText = () => (s.daily ? t('daily') + ' ' + new Intl.DateTimeFormat(lang() + '-u-nu-latn-ca-gregory', { month: 'numeric', day: 'numeric' }).format(new Date()) + '\n' : '') + t('st', num(s.score, 0), unit(Math.max(s.top, 0), 'meter')) + (s.redo ? ` (${t('redone', num(s.redo, 0))})` : '') + ' #techgym';
 $('share').onclick = async () => {
   const text = shareText();
-  if (app) return app.share(text + '\n' + SHARE_URL, '');
+  if (native) return appShare(text + '\n' + SHARE_URL);
   if (navigator.share && !desktop) { try { await navigator.share({ text, url: SHARE_URL }); return; } catch (e) { if (e.name === 'AbortError') return; } }
-  $('sx').href = 'https://x.com/intent/tweet?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent(SHARE_URL);
-  $('sl').href = 'https://line.me/R/share?text=' + encodeURIComponent(text + '\n' + SHARE_URL);
-  $('sc').textContent = t('copy'); $('shareAlt').hidden = false;
+  $('sx').href = 'https://x.com/intent/tweet?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent(SHARE_URL); // @web-only
+  $('sl').href = 'https://line.me/R/share?text=' + encodeURIComponent(text + '\n' + SHARE_URL); // @web-only
+  $('sc').textContent = t('copy'); $('shareAlt').hidden = false; // @web-only
 };
 // 写真を押すと、点の入った画像を送る。送れない環境では保存する
 $('photo').onclick = async () => {
   const f = photo.file(); if (!f) return; const text = shareText() + '\n' + SHARE_URL;
-  if (app) return app.share(text, await photo.dataURL());
+  if (native) return appShare(text, await photo.dataURL());
   if (navigator.canShare?.({ files: [f] }) && !desktop) { try { await navigator.share({ files: [f], text }); } catch {} return; }
   const l = document.createElement('a'); l.href = URL.createObjectURL(f); l.download = f.name; l.click(); setTimeout(() => URL.revokeObjectURL(l.href), 5000);
 };
-$('sc').onclick = async () => { try { await navigator.clipboard.writeText(shareText() + '\n' + SHARE_URL); $('sc').textContent = t('copied'); } catch {} };
+$('sc').onclick = async () => { try { await navigator.clipboard.writeText(shareText() + '\n' + SHARE_URL); $('sc').textContent = t('copied'); } catch {} }; // @web-only
 function cut(f) { snd.unlock(); $('fade').classList.add('on'); setTimeout(() => { f(); step(.016); stepCam(.016, true); $('fade').classList.remove('on'); }, 260); }
 /* ---------- 鷹を選ぶ ---------- */
 function drawKind() {
@@ -475,19 +515,21 @@ function drawKind() {
 function choose(d) { wear((s.kind + d + 3) % 3); store.set('kind', s.kind); s.perchT = .55; s.roused = true; snd.play('flap', .5); snd.ring(.4, 0); drawKind(); }
 $('start').onclick = () => cut(() => { s.daily = ''; s.phase = ''; wear(s.kind); sit(); setHud(); drawKind(); setScreen('select'); });
 $('kPrev').onclick = () => choose(-1); $('kNext').onclick = () => choose(1);
-$('kGo').onclick = $('again').onclick = () => cut(() => begin(false));
+$('kGo').onclick = $('again').onclick = () => withAd(() => cut(() => begin(false)));
 $('kBack').onclick = () => goHome();
 $('dailyBtn').onclick = () => {
   let d; try { d = JSON.parse(store.get('daily')); } catch {}
-  cut(() => {
-    if (d && d.day === today()) { s.daily = d.day; s.plan = plan(d.day); s.log = d.log; s.phase = ''; wear(s.plan.kind); sit(); setHud(); showResult(); }   // 今日の分は済んでいる
+  const done = d && d.day === today();
+  (done ? f => f() : withAd)(() => cut(() => {
+    if (done) { s.daily = d.day; s.plan = plan(d.day); s.log = d.log; s.phase = ''; wear(s.plan.kind); sit(); setHud(); showResult(); }   // 今日の分は済んでいる
     else begin(true);
-  });
+  }));
 };
-$('home').onclick = goHome;
+$('home').onclick = $('quit').onclick = () => withAd(goHome);
+$('pauseBtn').onclick = hold; $('resume').onclick = () => withAd(unhold);
 $('card').onclick = nextFlight;
-$('howBtn').onclick = () => { $('how').hidden = false; paused = true; $('howClose').focus({ preventScroll: true }); $('how').scrollTop = 0; };
-const closeHow = () => { $('how').hidden = true; paused = document.hidden; $('howBtn').focus({ preventScroll: true }); };
+$('howBtn').onclick = () => { $('how').hidden = false; sync(); $('howClose').focus({ preventScroll: true }); $('how').scrollTop = 0; };
+const closeHow = () => withAd(() => { $('how').hidden = true; sync(); $('howBtn').focus({ preventScroll: true }); });
 $('howClose').onclick = closeHow;
 
 let sound = store.get('sound') !== '0';
@@ -496,13 +538,13 @@ $('sound').onclick = () => { sound = !sound; store.set('sound', sound ? 1 : 0); 
 $('lang').append(...LANGS.map(([k, n]) => new Option(n, k)));
 $('lang').onchange = e => { setLang(e.target.value, true); drawLang(); };
 
-// アプリの「戻る」。閉じる物がなければ false を返し、アプリを終える
-window.takagariBack = () => { if (!$('how').hidden) closeHow(); else if (s.screen !== 'title') goHome(); else return false; return true; };
-if (!app && 'serviceWorker' in navigator && location.protocol === 'https:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+$('ver').textContent = window.APP_VERSION || ''; $('adset').onclick = () => Ads.showPrivacyOptions();
+Ads.initDone.then(() => { $('adset').hidden = !Ads.privacyOptionsRequired; });
+if ('serviceWorker' in navigator && location.protocol === 'https:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {})); // @web-only
 
 let downY = null, touched = false;
 canvas.addEventListener('pointerdown', e => {
-  if (e.button || s.screen !== 'play') return; e.preventDefault(); try { canvas.setPointerCapture(e.pointerId); } catch {}
+  if (e.button || s.screen !== 'play' || held || busy) return; e.preventDefault(); try { canvas.setPointerCapture(e.pointerId); } catch {}
   if (s.phase === 'ready') { downY = e.clientY; return; }
   if (s.phase === 'card') return nextFlight();
   // 獲物が出ている時に地面を押したら急降下。空を押したら笛
@@ -512,15 +554,15 @@ canvas.addEventListener('pointerdown', e => {
 canvas.addEventListener('pointermove', e => { if (downY !== null && downY - e.clientY > 34) { downY = null; cast(); } });
 canvas.addEventListener('pointerup', () => { if (downY !== null) { downY = null; cast(); } });   // はじけなくても、押せば放せる
 for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(n, release);
-addEventListener('pointerup', () => { touched = true; snd.unlock(); });   // 最初に触れた時から曲を鳴らす。iPhoneで音が中断された後の復帰も兼ねる
+addEventListener('pointerup', () => { touched = true; if (!Ads.showing) snd.unlock(); });   // 最初に触れた時から曲を鳴らす。iPhoneで音が中断された後の復帰も兼ねる
 addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('keydown', e => {
-  if (e.key === 'Escape' && !$('how').hidden) closeHow();
-  if (e.code === 'Space' && s.screen === 'play') { e.preventDefault(); if (e.repeat) return; s.phase === 'ready' ? cast() : s.phase === 'card' ? nextFlight() : press(); }
+  if (e.key === 'Escape') { if (!$('how').hidden) closeHow(); else held ? withAd(unhold) : hold(); }
+  if (e.code === 'Space' && s.screen === 'play' && !held && !busy) { e.preventDefault(); if (e.repeat) return; s.phase === 'ready' ? cast() : s.phase === 'card' ? nextFlight() : press(); }
 });
 addEventListener('keyup', e => { if (e.code === 'Space') { if (s.screen === 'play') e.preventDefault(); release(); } });
 addEventListener('blur', release);
-document.addEventListener('visibilitychange', () => { release(); paused = document.hidden || !$('how').hidden; document.hidden ? snd.suspend() : touched && snd.unlock(); });
+document.addEventListener('visibilitychange', () => { release(); if (document.hidden && !Ads.showing) hold(); sync(); document.hidden ? snd.suspend() : touched && !Ads.showing && snd.unlock(); });
 
 /* ---------- 準備。音と描画の用意が済んでから、開始ボタンを押せるようにする ---------- */
 setLang(detect()); $('lang').value = lang(); drawLang();
@@ -529,9 +571,9 @@ resize(); stepMan(.016); stepBird(.016); stepCam(.016, true); stepMarks(.016);
 const hid = []; scene.traverse(o => { if (!o.visible) { hid.push(o); o.visible = true; } });
 renderer.compile(scene, camera); renderer.render(scene, camera);
 hid.forEach(o => o.visible = false);
-requestAnimationFrame(frame);
+sync(); requestAnimationFrame(frame);
 snd.prepare().catch(e => console.warn('audio', e)).then(() => { drawSound(); ok = true; $('start').disabled = $('dailyBtn').disabled = false; drawLang();
   // ほかの鷹の模様は、題名の画面の間に1羽ずつ描いておく
   const rest = [0, 1, 2].filter(k => k !== kind0), next = () => { if (!rest.length) return; if (s.screen !== 'play') bird.warm(rest.shift()); setTimeout(next, 900); }; setTimeout(next, 1200);
 });
-if (new URLSearchParams(location.search).has('debug')) window.game = { s, photo, capture, world, ease, setLevel: v => { level = v; resize(); ease(); }, showCard, showResult, plan, begin, choose, setScreen, drawLang, press, release, cast, dive, nextFlight, groundAt, step, snd, pos, renderer, camera, bird, V, render: () => renderer.render(scene, camera), pause: v => paused = v };
+if (new URLSearchParams(location.search).has('debug')) window.game = { s, tt: t, photo, capture, world, ease, setLevel: v => { level = v; resize(); ease(); }, showCard, showResult, plan, begin, choose, setScreen, drawLang, press, release, cast, dive, nextFlight, groundAt, step, snd, pos, renderer, camera, bird, V, render: () => renderer.render(scene, camera), Ads, pause: v => { frozen = v; sync(); } }; // @web-only

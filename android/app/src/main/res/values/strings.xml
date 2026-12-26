@@ -1,2 +1,10 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources><string name="app_name">Falcon, Come Home</string></resources>
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <!-- アプリ名(ホーム画面)。既定は英語、各言語は values-<言語>/strings.xml -->
+    <string name="app_name">Falconry</string>
+    <string name="title_activity_main">Falconry</string>
+    <string name="package_name">jp.techgym.takagari</string>
+    <string name="custom_url_scheme">jp.techgym.takagari</string>
+    <!-- AdMob のアプリ ID。いまは Google 公式のテスト用。「鷹狩り」の ID が届いたら書き換える -->
+    <string name="admob_app_id">ca-app-pub-3940256099942544~3347511713</string>
+</resources>

@@ -3,6 +3,12 @@
 // steps: [放す（スマホ）, 放す（PC）, 昇る, 急降下, 笛（スマホ）, 笛（PC）, 笛の効き目, 離れる, 点]
 const T = {
 "ja": {
+  pause: "ポーズ",
+  resume: "再開",
+  redo: "広告を見て、もう一度飛ばす",
+  redone: "やり直し {s}回",
+  privacy: "プライバシーポリシー",
+  adset: "広告の設定",
   kinds: ["若いハヤブサ","年長のハヤブサ","白いシロハヤブサ"],
   traits: ["速く昇るが、すぐ遠くへ行きたがる","昇るのは遅いが、こちらをよく見る","力強く、広くつかむ。笛を間違えると、しばらく向かない"],
   bond: "なつき",
@@ -49,6 +55,12 @@ const T = {
   ]
 },
 "en": {
+  pause: "Paused",
+  resume: "Resume",
+  redo: "Watch an ad to fly again",
+  redone: "Retries: {s}",
+  privacy: "Privacy policy",
+  adset: "Ad settings",
   kinds: ["Young peregrine","Elder peregrine","White gyrfalcon"],
   traits: ["Climbs fast, but soon longs to wander","Climbs slowly, but looks to you often","Powerful, with a wide grasp. Whistle wrongly and it ignores you for a while"],
   bond: "Bond",
@@ -95,6 +107,12 @@ const T = {
   ]
 },
 "es": {
+  pause: "Pausa",
+  resume: "Continuar",
+  redo: "Ver un anuncio y volver a volar",
+  redone: "Reintentos: {s}",
+  privacy: "Política de privacidad",
+  adset: "Ajustes de anuncios",
   kinds: ["Halcón peregrino joven","Halcón peregrino veterano","Halcón gerifalte blanco"],
   traits: ["Sube rápido, pero pronto quiere alejarse","Sube despacio, pero te mira a menudo","Potente y de gran alcance. Si silbas mal, te ignora un rato"],
   bond: "Vínculo",
@@ -141,6 +159,12 @@ const T = {
   ]
 },
 "pt": {
+  pause: "Pausa",
+  resume: "Continuar",
+  redo: "Ver um anúncio e voar de novo",
+  redone: "Novas tentativas: {s}",
+  privacy: "Política de privacidade",
+  adset: "Configurações de anúncios",
   kinds: ["Falcão-peregrino jovem","Falcão-peregrino veterano","Falcão-gerifalte branco"],
   traits: ["Sobe rápido, mas logo quer ir longe","Sobe devagar, mas olha muito para você","Forte e de grande alcance. Se você assobiar errado, ele o ignora por um tempo"],
   bond: "Vínculo",
@@ -187,6 +211,12 @@ const T = {
   ]
 },
 "de": {
+  pause: "Pause",
+  resume: "Weiter",
+  redo: "Werbung ansehen und noch einmal fliegen",
+  redone: "Wiederholungen: {s}",
+  privacy: "Datenschutzerklärung",
+  adset: "Werbeeinstellungen",
   kinds: ["Junger Wanderfalke","Alter Wanderfalke","Weißer Gerfalke"],
   traits: ["Steigt schnell, will aber bald in die Ferne","Steigt langsam, schaut aber oft zu dir","Kräftig, mit weitem Griff. Pfeifst du falsch, beachtet er dich eine Weile nicht"],
   bond: "Vertrauen",
@@ -233,6 +263,12 @@ const T = {
   ]
 },
 "fr": {
+  pause: "Pause",
+  resume: "Reprendre",
+  redo: "Voir une pub et revoler",
+  redone: "Nouveaux essais : {s}",
+  privacy: "Politique de confidentialité",
+  adset: "Paramètres des annonces",
   kinds: ["Jeune faucon pèlerin","Vieux faucon pèlerin","Faucon gerfaut blanc"],
   traits: ["Monte vite, mais veut bientôt partir au loin","Monte lentement, mais vous regarde souvent","Puissant, avec une large prise. Sifflez mal et il vous ignore un moment"],
   bond: "Lien",
@@ -279,6 +315,12 @@ const T = {
   ]
 },
 "it": {
+  pause: "Pausa",
+  resume: "Riprendi",
+  redo: "Guarda un annuncio e rivola",
+  redone: "Nuovi tentativi: {s}",
+  privacy: "Informativa sulla privacy",
+  adset: "Impostazioni annunci",
   kinds: ["Giovane falco pellegrino","Vecchio falco pellegrino","Girfalco bianco"],
   traits: ["Sale in fretta, ma presto vuole andare lontano","Sale piano, ma ti guarda spesso","Potente e dalla presa ampia. Se fischi male, ti ignora per un po’"],
   bond: "Legame",
@@ -325,6 +367,12 @@ const T = {
   ]
 },
 "ko": {
+  pause: "일시정지",
+  resume: "계속하기",
+  redo: "광고 보고 다시 날리기",
+  redone: "다시 하기 {s}회",
+  privacy: "개인정보처리방침",
+  adset: "광고 설정",
   kinds: ["어린 매","나이 든 매","흰매"],
   traits: ["빨리 올라가지만 금세 멀리 가고 싶어 한다","천천히 올라가지만 이쪽을 오래 본다","힘이 세고 넓게 잡는다. 휘파람을 잘못 불면 한동안 보지 않는다"],
   bond: "친밀도",
@@ -371,6 +419,12 @@ const T = {
   ]
 },
 "zh-Hant": {
+  pause: "暫停",
+  resume: "繼續",
+  redo: "看廣告，再飛一次",
+  redone: "重飛 {s} 次",
+  privacy: "隱私權政策",
+  adset: "廣告設定",
   kinds: ["年輕的遊隼","年長的遊隼","白色的矛隼"],
   traits: ["爬升很快，但很快就想飛遠","爬升較慢，但常常看著你","強而有力，抓捕範圍大。吹錯哨，牠會有一陣子不理你"],
   bond: "親密度",
@@ -417,6 +471,12 @@ const T = {
   ]
 },
 "id": {
+  pause: "Jeda",
+  resume: "Lanjutkan",
+  redo: "Tonton iklan untuk terbang lagi",
+  redone: "Ulangan: {s}",
+  privacy: "Kebijakan privasi",
+  adset: "Setelan iklan",
   kinds: ["Alap-alap kawah muda","Alap-alap kawah tua","Alap-alap gyr putih"],
   traits: ["Naik cepat, tetapi segera ingin pergi jauh","Naik perlahan, tetapi sering menatapmu","Kuat dengan jangkauan luas. Jika salah bersiul, ia mengabaikanmu sejenak"],
   bond: "Keakraban",
@@ -463,6 +523,12 @@ const T = {
   ]
 },
 "ru": {
+  pause: "Пауза",
+  resume: "Продолжить",
+  redo: "Посмотреть рекламу и повторить полёт",
+  redone: "Повторы: {s}",
+  privacy: "Политика конфиденциальности",
+  adset: "Настройки рекламы",
   kinds: ["Молодой сапсан","Старый сапсан","Белый кречет"],
   traits: ["Быстро набирает высоту, но скоро рвётся вдаль","Поднимается медленно, но часто смотрит на вас","Сильный, с широким захватом. Если свистнуть не вовремя, какое-то время не смотрит"],
   bond: "Доверие",
@@ -509,6 +575,12 @@ const T = {
   ]
 },
 "vi": {
+  pause: "Tạm dừng",
+  resume: "Tiếp tục",
+  redo: "Xem quảng cáo để bay lại",
+  redone: "Số lần bay lại: {s}",
+  privacy: "Chính sách quyền riêng tư",
+  adset: "Cài đặt quảng cáo",
   kinds: ["Cắt lớn non","Cắt lớn già","Cắt Bắc Cực trắng"],
   traits: ["Bay lên nhanh, nhưng sớm muốn đi xa","Bay lên chậm, nhưng hay nhìn về phía bạn","Mạnh mẽ, tầm bắt rộng. Huýt sáo sai lúc, nó sẽ lờ bạn đi một lúc"],
   bond: "Gắn bó",
@@ -555,6 +627,12 @@ const T = {
   ]
 },
 "tr": {
+  pause: "Duraklatıldı",
+  resume: "Devam et",
+  redo: "Reklam izle ve yeniden uçur",
+  redone: "Tekrar: {s}",
+  privacy: "Gizlilik politikası",
+  adset: "Reklam ayarları",
   kinds: ["Genç gökdoğan","Yaşlı gökdoğan","Beyaz sungur"],
   traits: ["Hızlı yükselir ama çabuk uzaklaşmak ister","Yavaş yükselir ama sana sık bakar","Güçlüdür, geniş alandan yakalar. Yanlış ıslık çalarsan bir süre bakmaz"],
   bond: "Bağ",
@@ -601,6 +679,12 @@ const T = {
   ]
 },
 "th": {
+  pause: "หยุดชั่วคราว",
+  resume: "เล่นต่อ",
+  redo: "ดูโฆษณาเพื่อบินอีกครั้ง",
+  redone: "บินซ้ำ {s} ครั้ง",
+  privacy: "นโยบายความเป็นส่วนตัว",
+  adset: "การตั้งค่าโฆษณา",
   kinds: ["เหยี่ยวเพเรกรินวัยเยาว์","เหยี่ยวเพเรกรินอาวุโส","เหยี่ยวไจร์สีขาว"],
   traits: ["บินขึ้นเร็ว แต่ไม่นานก็อยากไปไกล","บินขึ้นช้า แต่มองมาที่คุณบ่อย","ทรงพลังและจับได้กว้าง ถ้าเป่านกหวีดผิดจังหวะ จะไม่มองสักพัก"],
   bond: "ความผูกพัน",
@@ -647,6 +731,12 @@ const T = {
   ]
 },
 "ar": {
+  pause: "إيقاف مؤقت",
+  resume: "متابعة",
+  redo: "شاهد إعلانًا لتطير مجددًا",
+  redone: "الإعادات: {s}",
+  privacy: "سياسة الخصوصية",
+  adset: "إعدادات الإعلانات",
   kinds: ["شاهين فتيّ","شاهين متمرّس","صقر جير أبيض"],
   traits: ["يرتفع بسرعة، لكنه سرعان ما يرغب في الابتعاد","يرتفع ببطء، لكنه ينظر إليك كثيرًا","قوي وواسع القبضة. إذا صفرت في غير وقته تجاهلك قليلًا"],
   bond: "الألفة",
@@ -694,6 +784,12 @@ const T = {
   ]
 },
 "hi": {
+  pause: "रुका हुआ",
+  resume: "जारी रखें",
+  redo: "विज्ञापन देखकर फिर उड़ाएँ",
+  redone: "दोबारा कोशिश: {s}",
+  privacy: "गोपनीयता नीति",
+  adset: "विज्ञापन सेटिंग",
   kinds: ["युवा शाहीन","अनुभवी शाहीन","सफ़ेद जिरफ़ाल्कन"],
   traits: ["तेज़ी से चढ़ता है, पर जल्दी दूर जाना चाहता है","धीरे चढ़ता है, पर अक्सर आपकी ओर देखता है","ताकतवर, चौड़ी पकड़। गलत समय सीटी बजाई तो कुछ देर अनदेखा करता है"],
   bond: "लगाव",
@@ -740,6 +836,12 @@ const T = {
   ]
 },
 "bn": {
+  pause: "বিরতি",
+  resume: "চালিয়ে যান",
+  redo: "বিজ্ঞাপন দেখে আবার ওড়ান",
+  redone: "পুনরায় চেষ্টা: {s}",
+  privacy: "গোপনীয়তা নীতি",
+  adset: "বিজ্ঞাপন সেটিংস",
   kinds: ["তরুণ পেরেগ্রিন","প্রবীণ পেরেগ্রিন","সাদা জারফ্যালকন"],
   traits: ["দ্রুত ওঠে, কিন্তু শিগগিরই দূরে যেতে চায়","ধীরে ওঠে, কিন্তু প্রায়ই আপনার দিকে তাকায়","শক্তিশালী, অনেকটা জায়গা জুড়ে ধরে। ভুল সময়ে শিস দিলে কিছুক্ষণ তাকায় না"],
   bond: "টান",
@@ -786,6 +888,12 @@ const T = {
   ]
 },
 "ur": {
+  pause: "وقفہ",
+  resume: "جاری رکھیں",
+  redo: "اشتہار دیکھ کر دوبارہ اڑائیں",
+  redone: "دوبارہ کوششیں: {s}",
+  privacy: "رازداری کی پالیسی",
+  adset: "اشتہارات کی ترتیبات",
   kinds: ["نوجوان شاہین","تجربہ کار شاہین","سفید جیر فالکن"],
   traits: ["تیزی سے اوپر جاتا ہے، مگر جلد دور جانا چاہتا ہے","آہستہ اوپر جاتا ہے، مگر اکثر آپ کی طرف دیکھتا ہے","طاقتور اور وسیع پکڑ والا۔ غلط وقت پر سیٹی بجائیں تو کچھ دیر نہیں دیکھتا"],
   bond: "انسیت",
@@ -833,6 +941,12 @@ const T = {
   ]
 },
 "sw": {
+  pause: "Imesimamishwa",
+  resume: "Endelea",
+  redo: "Tazama tangazo urushe tena",
+  redone: "Marudio: {s}",
+  privacy: "Sera ya faragha",
+  adset: "Mipangilio ya matangazo",
   kinds: ["Kipanga mchanga","Kipanga mzoefu","Kipanga mweupe wa kaskazini"],
   traits: ["Hupanda haraka, lakini hutaka kwenda mbali mapema","Hupanda polepole, lakini hukutazama mara nyingi","Ana nguvu na hushika kwa upana. Ukikosea mluzi, hakutazami kwa muda"],
   bond: "Ukaribu",
@@ -879,6 +993,12 @@ const T = {
   ]
 },
 "ta": {
+  pause: "இடைநிறுத்தம்",
+  resume: "தொடரவும்",
+  redo: "விளம்பரம் பார்த்து மீண்டும் பறக்கவிடுங்கள்",
+  redone: "மறுமுயற்சிகள்: {s}",
+  privacy: "தனியுரிமைக் கொள்கை",
+  adset: "விளம்பர அமைப்புகள்",
   kinds: ["இளம் வல்லூறு","அனுபவமிக்க வல்லூறு","வெள்ளை ஜிர் வல்லூறு"],
   traits: ["வேகமாக ஏறும், ஆனால் விரைவில் விலக விரும்பும்","மெதுவாக ஏறும், ஆனால் அடிக்கடி உங்களைப் பார்க்கும்","வலிமையானது, அகலமாகப் பிடிக்கும். தவறாக விசிலடித்தால் சிறிது நேரம் பார்க்காது"],
   bond: "நெருக்கம்",

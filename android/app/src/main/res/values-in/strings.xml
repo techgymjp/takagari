@@ -1,2 +1,5 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources><string name="app_name">Elang, Pulanglah</string></resources>
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Elang, Pulanglah</string>
+    <string name="title_activity_main">Elang, Pulanglah</string>
+</resources>

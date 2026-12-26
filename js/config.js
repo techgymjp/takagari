@@ -86,4 +86,6 @@ export const LAND = { dip: 1.35, stiff: 95, damp: 11, vibrate: 35 }; // 乗っ�
 
 export const MUSIC = 0.42; // BGM全体の大きさ（0〜1）。鈴と笛の合図が聞こえる大きさにする
 
+export const REDO = { max: 3, stay: 9 }; // 広告を見て飛ばし直せる回数（1日）と、案内を出しておく秒数
+
 export const SHARE_URL = 'https://techgymjp.github.io/takagari/';

@@ -1,0 +1,14 @@
+<ja-JP>
+「鷹狩り」、配信開始！
+・鷹を空へ放し、急降下させ、笛で腕へ呼び戻す3Dゲーム
+・性格の違う3羽の鷹。腕に戻るたびになつく
+・1日1回、全員が同じ条件で飛ぶ「今日の空」
+・鷹が腕に降りる瞬間の写真をシェアできる
+</ja-JP>
+<en-US>
+Falcon, Come Home is here!
+• Release your falcon, send it diving, and whistle it back to your arm
+• Three falcons with different tempers. Each return deepens the bond
+• Today's sky: once a day, everyone flies in the same conditions
+• Share a picture of the moment your falcon lands
+</en-US>

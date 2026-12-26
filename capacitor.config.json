@@ -1,0 +1,8 @@
+{
+  "appId": "jp.techgym.takagari",
+  "appName": "鷹狩り",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#3c7ba3"
+  }
+}
