@@ -30,9 +30,12 @@ let level = clamp((+store.get('level') || 0) - 1, 0, 3), lite = false;   // 前�
 function resize() {
   renderer.setPixelRatio(Math.min(devicePixelRatio, levels[level]));
   renderer.setSize(innerWidth, innerHeight, false);
-  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); aside();
 }
 addEventListener('resize', resize);
+// 横向きのスマホでは枠が右に出るので、その分だけ絵を左へずらし、鷹が隠れないようにする
+const flat = matchMedia('(max-height:520px)'); let off = 0, shift = 0;
+function aside() { const e = s.screen === 'select' || s.screen === 'result' ? $(s.screen) : $('card'); off = flat.matches && !e.hidden ? e.offsetWidth / 2 + 8 : 0; shift = shift || .01; }
 
 const world = createWorld(scene, mobile), man = createFalconer(mobile), kind0 = clamp(+(store.get('kind') ?? 1) || 0, 0, 2) | 0, bird = createFalcon(mobile, kind0), prey = createPrey(), fx = createFx(scene, camera, mobile);
 scene.add(man.root, bird.root, prey.root);
@@ -83,10 +86,10 @@ function plan(key) {
   return { kind: Math.floor(r() * 3), seed: Math.floor(r() * 1e9) + 1, wind: [0, 1, 2].map(() => { const a = r() * 6.283, v = mix(WIND.min, WIND.max, r()); return [Math.cos(a) * v, Math.sin(a) * v]; }), prey: Array.from({ length: 24 }, () => [r(), r()]) };
 }
 function setWind() { const w = s.daily ? s.plan.wind[s.flight] : [0, 0]; s.wind.set(w[0], 0, w[1]); }
-function begin(daily) {   // 1日の始まり
+function begin(daily, log = []) {   // 1日の始まり
   s.daily = daily ? today() : ''; s.redo = 0; s.plan = plan(daily ? s.daily : Math.floor(Math.random() * 1e8));
   wear(daily ? s.plan.kind : clamp(+(store.get('kind') ?? 1) || 0, 0, 2) | 0);
-  photo.reset(); s.flight = 0; s.log = []; s.todTo = 0; s.tod = 0; world.setTime(0); sit(); s.hood = 1; bird.hood.visible = true; ready();
+  photo.reset(); s.log = [...log]; s.flight = s.todTo = s.tod = log.length; world.setTime(s.tod); sit(); s.hood = 1; bird.hood.visible = true; ready();
   setScreen('play');
 }
 function ready() {
@@ -94,7 +97,7 @@ function ready() {
   s.rnd = rng((s.plan.seed + s.flight * 104729) % 2147483645 + 1); for (let i = 0; i < 4; i++) s.rnd();
   setWind(); s.sulked = false; s.phase = 'ready'; s.readyT = 0; s.high = 0; s.wander = 0; s.clock = 0; s.annoyed = 0; release();
   s.cur = { m: 0, hit: 3, ret: 0, pts: 0 };
-  $('card').hidden = true; setHud();
+  $('card').hidden = true; aside(); setHud();
 }
 function cast() {   // 鷹を放す
   if (s.phase !== 'ready' || s.hood > 0) return;
@@ -121,7 +124,7 @@ function groundAt(cx, cy) {
   return null;
 }
 function dive(p) {
-  release(); s.phase = 'dive'; s.mode = 'dive'; s.u = 0; s.dur = pick(DIVE.time, s.high) * s.K.dive; s.p0.copy(pos); s.v0.copy(vel); s.cur.m = Math.round(metres());
+  release(); s.phase = 'dive'; s.mode = 'dive'; s.u = 0; s.dur = pick(DIVE.time, s.high) * s.K.dive; s.p0.copy(pos); s.v0.copy(vel); s.cur.m = Math.round(metres()); saveDay({ ...s.cur, hit: 2 });
   target.copy(p); target.y = ground(p.x, p.z);
   fx.mark.position.copy(target).y += .1; fx.mark.visible = true;
   chaseDir.subVectors(target, pos).normalize(); snd.ring(.5, panOf()); setHud();
@@ -135,10 +138,22 @@ function strike() {
   recall(k, RETURN.rise);
 }
 function recall(k, dur) {
-  s.phase = 'recall'; s.clock = 0; s.used = false;
+  s.phase = 'recall'; s.clock = 0; s.used = false; saveDay(s.cur);
   s.R = Math.min(RECALL.radiusMax, RECALL.after[k] + s.wander * 4); s.H = RECALL.height + RECALL.farHeight * far(); s.D = RECALL.dist + RECALL.farDist * far();
   if (dur) { launch(dur); s.ang = Math.atan2(pos.z + s.D, pos.x) + .5; }
   nextWait(.6); setHud();
+}
+// 点の計算
+function points(r) {
+  const h = r.hit < 3 ? SCORE.height * (r.m - CLIMB.lowM) / (CLIMB.highM - CLIMB.lowM) * (r.hit === 2 ? .5 : 1) : 0;
+  return Math.round(h + [SCORE.center, SCORE.graze, 0, 0][r.hit] + SCORE.ret * mix(1, .1, clamp((r.ret - SCORE.retFast) / (SCORE.retSlow - SCORE.retFast))));
+}
+// 「今日の空」は1回ごとに保存し、開き直しても続きから始める。
+// 急降下を始めたら、その回は飛び終えたことにする（戻る前に閉じると、外れ・一番遅い戻りの点になる）
+function saveDay(cur) {
+  if (!s.daily) return;
+  const log = [...s.log]; if (cur) { const r = { ...cur, ret: SCORE.retSlow }; r.pts = points(r); log.push(r); }
+  store.set('daily', JSON.stringify({ day: s.daily, log }));
 }
 function called() {
   s.mode = 'back'; s.snapped = false; s.u = 0; s.p0.copy(pos); s.v0.copy(vel);
@@ -152,9 +167,8 @@ function landed() {
   try { navigator.vibrate?.(LAND.vibrate); } catch {}
   fx.burst(a.copy(fist).setY(fist.y + .1), 0, 5);
   const r = s.cur; r.ret = Math.round(s.clock * 10) / 10;
-  const h = r.hit < 3 ? SCORE.height * (r.m - CLIMB.lowM) / (CLIMB.highM - CLIMB.lowM) * (r.hit === 2 ? .5 : 1) : 0;
-  r.pts = Math.round(h + [SCORE.center, SCORE.graze, 0, 0][r.hit] + SCORE.ret * mix(1, .1, clamp((r.ret - SCORE.retFast) / (SCORE.retSlow - SCORE.retFast))));
-  photo.keep(r.pts); s.log.push(r); if (!s.daily) { store.set('bond' + s.kind, (+store.get('bond' + s.kind) || 0) + 1); s.bond = bondOf(s.kind); } setHud();
+  r.pts = points(r);
+  photo.keep(r.pts); s.log.push(r); saveDay(); if (!s.daily) { store.set('bond' + s.kind, (+store.get('bond' + s.kind) || 0) + 1); s.bond = bondOf(s.kind); } setHud();
 }
 
 /* ---------- 獲物 ---------- */
@@ -350,6 +364,7 @@ function stepCam(dt, snap) {
   a.set(lx * cs + lz * sn, mix(1.95, 1.88, near), -lx * sn + lz * cs);
   const k = snap ? 1 : damp(7, dt);
   cam.p.lerp(a, k);
+  if (shift !== off) { shift = snap || Math.abs(off - shift) < .5 ? off : mix(shift, off, k); shift ? camera.setViewOffset(innerWidth, innerHeight, shift, 0, innerWidth, innerHeight) : camera.clearViewOffset(); }
   // 鷹と、影の落ちる地面の両方が入る高さを見る。獲物が出たら地面へ目を下ろす
   const el = Math.atan2(pos.y - 1.9, Math.hypot(pos.x, pos.z) || 1), pit = eyePrey() ? .1 : mix(clamp(el * .52, .1, .42), s.screen === 'result' || s.screen === 'select' ? -.24 : -.05, near);
   cam.pit = snap ? pit : mix(cam.pit, pit, damp(4, dt));
@@ -388,7 +403,7 @@ function showCard() { const r = s.cur; $('cardPts').textContent = t('pts', num(r
   // 獲物を逃した回だけ、広告を見て飛ばし直せる（アプリのみ）。「今日の空」は全員同じ条件なので出さない
   const left = REDO.max - s.redo; s.offer = Ads.canReward && !s.daily && r.hit > 1 && left > 0;
   $('redo').hidden = !s.offer; $('redo').disabled = false; $('redo').textContent = `▶ ${t('redo')} (${num(left, 0)})`;
-  $('card').hidden = false; }
+  $('card').hidden = false; aside(); }
 $('redo').onclick = async e => {
   e.stopPropagation(); if (busy || s.phase !== 'card') return;
   busy = true; sync(); $('redo').disabled = true; $('redo').textContent = t('loading');
@@ -443,7 +458,7 @@ function frame(now) {
 }
 
 /* ---------- 画面の切り替え ---------- */
-function setScreen(n) { s.screen = n; document.body.dataset.screen = n; $('result').hidden = n !== 'result'; $('select').hidden = n !== 'select'; if (n !== 'play') $('card').hidden = true; sync(); }
+function setScreen(n) { s.screen = n; document.body.dataset.screen = n; $('result').hidden = n !== 'result'; $('select').hidden = n !== 'select'; if (n !== 'play') $('card').hidden = true; aside(); sync(); }
 // 動きを止める場面と、バナー広告を出す場面（タイトル、遊び方、ポーズ、結果）をそろえる
 function sync() {
   const how = !$('how').hidden; paused = document.hidden || how || held || busy || frozen;
@@ -461,7 +476,6 @@ async function withAd(next) {
 function showResult() {
   const v = s.log.reduce((x, r) => x + r.pts, 0), old = +store.get('bestDay') || 0;
   s.nb = !s.daily && v > old; if (s.nb) store.set('bestDay', v);
-  if (s.daily) store.set('daily', JSON.stringify({ day: s.daily, log: s.log }));
   s.score = v; s.best = Math.max(v, old); s.top = Math.max(...s.log.map(r => r.m));
   $('score').textContent = t('pts', num(v, 0)); $('best').textContent = s.daily ? t('done') : s.nb ? t('nb') : t('best', num(s.best, 0));
   $('days').replaceChildren(...s.log.map((r, i) => row(t('day')[i], num(r.pts, 0))));
@@ -519,10 +533,10 @@ $('kGo').onclick = $('again').onclick = () => withAd(() => cut(() => begin(false
 $('kBack').onclick = () => goHome();
 $('dailyBtn').onclick = () => {
   let d; try { d = JSON.parse(store.get('daily')); } catch {}
-  const done = d && d.day === today();
+  const same = d && d.day === today() && Array.isArray(d.log), done = same && d.log.length > 2;
   (done ? f => f() : withAd)(() => cut(() => {
-    if (done) { s.daily = d.day; s.plan = plan(d.day); s.log = d.log; s.phase = ''; wear(s.plan.kind); sit(); setHud(); showResult(); }   // 今日の分は済んでいる
-    else begin(true);
+    if (done) { s.daily = d.day; s.plan = plan(d.day); s.log = d.log; s.redo = 0; photo.reset(); s.phase = ''; wear(s.plan.kind); sit(); setHud(); showResult(); }   // 今日の分は済んでいる
+    else begin(true, same ? d.log : []);
   }));
 };
 $('home').onclick = $('quit').onclick = () => withAd(goHome);
