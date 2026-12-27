@@ -12,7 +12,7 @@
 | `js/i18n.js` | 20言語の文字 |
 | `js/main.js` | ゲームの流れ、カメラ、画面 |
 | `js/falcon.js` / `js/world.js` | 鷹／砂漠と鷹匠 |
-| `js/prey.js` / `js/fx.js` / `js/kit.js` | 架空の野鳥／羽根や砂ぼこり／形と模様を作る道具 |
+| `js/prey.js` / `js/fx.js` / `js/kit.js` | 獲物18種類／羽根や砂ぼこり／形と模様を作る道具 |
 | `js/audio.js` | 音（計算で作るため音声ファイルなし） |
 | `js/music.js` | BGM（楽譜、楽器の音、場面ごとの音量） |
 | `js/photo.js` | 腕に降りる瞬間の写真 |

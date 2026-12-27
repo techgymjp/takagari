@@ -55,7 +55,7 @@ const s = {
   perchT: 0, roused: false, bellT: 0, hood: 0,
   kind: kind0, K: KINDS[kind0], redo: 0, daily: '', rnd: Math.random, plan: null, wind: V(), bond: 0,
   flight: 0, tod: 0, todTo: 0, log: [], cur: null,
-  prey: { on: false, wait: 0, n: 0, t: 0, x: 0, z: 0, dir: 0, spd: 5, rustled: false, flapT: 0 },
+  prey: { on: false, wait: 0, n: 0, k: 0, K: PREY.kinds[0], t: 0, x: 0, z: 0, dir: 0, spd: 5, rustled: false, flapT: 0 },
 };
 const pos = V(0, RECALL.height, -20), vel = V(), prev = V(), a = V(), b = V(), c = V(), fist = V(0, 1.6, -.6), target = V(), chaseDir = V(0, 0, -1);
 const center = V(), X = V(), Y = V(), Z = V(0, 0, 1), UP = V(0, 1, 0), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion();
@@ -83,8 +83,15 @@ function wear(k) { s.kind = k; s.K = KINDS[k]; bird.wear(k); s.bond = s.daily ? 
 const today = () => { const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
 function plan(key) {
   const r = rng(key * 7 % 2147483646 + 1); for (let i = 0; i < 9; i++) r();
-  return { kind: Math.floor(r() * 3), seed: Math.floor(r() * 1e9) + 1, wind: [0, 1, 2].map(() => { const a = r() * 6.283, v = mix(WIND.min, WIND.max, r()); return [Math.cos(a) * v, Math.sin(a) * v]; }), prey: Array.from({ length: 24 }, () => [r(), r()]) };
+  return { kind: Math.floor(r() * 3), seed: Math.floor(r() * 1e9) + 1, wind: [0, 1, 2].map(() => { const a = r() * 6.283, v = mix(WIND.min, WIND.max, r()); return [Math.cos(a) * v, Math.sin(a) * v]; }), prey: [0, 1, 2].flatMap(() => draw(r)) };
 }
+// 1回の飛行に出る獲物を、重ならないように選ぶ。ふだんの日は、まだ図鑑にない獲物が出やすい
+function draw(r) {
+  const bag = PREY.kinds.map((_, i) => i);
+  return Array.from({ length: 6 }, () => { const side = r(), far = r(); let i = Math.floor(r() * bag.length); const j = Math.floor(r() * bag.length); if (!s.daily && book[bag[i]] && !book[bag[j]]) i = j; return [side, far, bag.splice(i, 1)[0]]; });
+}
+let book = []; try { book = JSON.parse(store.get('book')) || []; } catch {}
+book = PREY.kinds.map((_, i) => +book[i] || 0);
 function setWind() { const w = s.daily ? s.plan.wind[s.flight] : [0, 0]; s.wind.set(w[0], 0, w[1]); }
 function begin(daily, log = []) {   // 1日の始まり
   s.daily = daily ? today() : ''; s.redo = 0; s.plan = plan(daily ? s.daily : Math.floor(Math.random() * 1e8));
@@ -130,9 +137,9 @@ function dive(p) {
   chaseDir.subVectors(target, pos).normalize(); snd.ring(.5, panOf()); setHud();
 }
 function strike() {
-  const P = s.prey, d = P.on ? Math.hypot(P.x - target.x, P.z - target.z) : 99, k = d <= DIVE.center * s.K.grip ? 0 : d <= DIVE.graze * s.K.grip ? 1 : 2;
-  s.cur.hit = k; fx.mark.visible = false; s.shake = calmMotion ? 0 : k ? .5 : 1;
-  if (k < 2) { a.set(P.x, ground(P.x, P.z) + .8, P.z); fx.burst(a, 2.6, k ? 4 : 9); s.slowmo = DIVE.stop; snd.play('land', k ? .7 : 1, 1.25); snd.play('flap', 1, .7); try { navigator.vibrate?.(k ? 20 : 45); } catch {} }
+  const P = s.prey, d = P.on ? Math.hypot(P.x - target.x, P.z - target.z) : 99, w = s.K.grip * P.K.grip, k = d <= DIVE.center * w ? 0 : d <= DIVE.graze * w ? 1 : 2;
+  s.cur.hit = k; if (k < 2) { s.cur.q = P.k; s.cur.isNew = !book[P.k]; book[P.k]++; store.set('book', JSON.stringify(book)); } fx.mark.visible = false; s.shake = calmMotion ? 0 : k ? .5 : 1;
+  if (k < 2) { a.set(P.x, ground(P.x, P.z) + .8, P.z); fx.burst(a, 2.6, P.K.run ? 0 : k ? 4 : 9); s.slowmo = DIVE.stop; snd.play('land', k ? .7 : 1, 1.25); snd.play('flap', 1, .7); try { navigator.vibrate?.(k ? 20 : 45); } catch {} }
   else { fx.burst(target, 1.8, 0); snd.play('flap', .9, .7); }
   if (!k) { P.on = false; prey.root.visible = false; }   // つかんだら、羽根が舞って終わり
   recall(k, RETURN.rise);
@@ -146,7 +153,7 @@ function recall(k, dur) {
 // 点の計算
 function points(r) {
   const h = r.hit < 3 ? SCORE.height * (r.m - CLIMB.lowM) / (CLIMB.highM - CLIMB.lowM) * (r.hit === 2 ? .5 : 1) : 0;
-  return Math.round(h + [SCORE.center, SCORE.graze, 0, 0][r.hit] + SCORE.ret * mix(1, .1, clamp((r.ret - SCORE.retFast) / (SCORE.retSlow - SCORE.retFast))));
+  return Math.round(h + [SCORE.center, SCORE.graze, 0, 0][r.hit] * (r.q === undefined ? 1 : PREY.kinds[r.q].pts) + SCORE.ret * mix(1, .1, clamp((r.ret - SCORE.retFast) / (SCORE.retSlow - SCORE.retFast))));
 }
 // 「今日の空」は1回ごとに保存し、開き直しても続きから始める。
 // 急降下を始めたら、その回は飛び終えたことにする（戻る前に閉じると、外れ・一番遅い戻りの点になる）
@@ -179,21 +186,26 @@ function stepPrey(dt) {
     if (P.wait < PREY.rustle && !P.rustled && s.look !== 'away') P.wait = Math.max(P.wait, PREY.rustle);   // 笛の合図とは重ねない
     else if (P.wait < PREY.rustle && !P.rustled) {
       const g = s.plan.prey[s.flight * 6 + P.n];
-      P.rustled = true; P.dir = g[0] < .5 ? 1 : -1; const d = pick(PREY.dist, g[1]);
+      P.rustled = true; P.k = g[2]; P.K = PREY.kinds[P.k]; prey.wear(P.k); P.dir = g[0] < .5 ? 1 : -1; const d = pick(PREY.dist, g[1]);
       P.a = s.yaw * .3 + -P.dir * .2; P.x = -Math.sin(P.a) * d - P.dir * 2; P.z = -Math.cos(P.a) * d;
       a.set(P.x, ground(P.x, P.z), P.z); fx.burst(a, .7, 0); snd.play('rustle', .8, 1, panOf(a)); after(330, () => snd.play('rustle', .7, 1.15, panOf(a.set(P.x, 0, P.z))));
     }
-    if (P.wait <= 0 && P.rustled) { P.on = true; P.t = 0; P.n++; P.spd = PREY.speed[s.flight]; prey.root.visible = true; snd.play('flap', .7, 1.7, panOf(a.set(P.x, 0, P.z))); }
+    if (P.wait <= 0 && P.rustled) { P.on = true; P.t = 0; P.n++; P.spd = PREY.speed[s.flight] * P.K.speed; prey.root.visible = true; P.K.run ? snd.play('rustle', .8, 1.3, panOf(a.set(P.x, 0, P.z))) : snd.play('flap', .7, 1.7, panOf(a.set(P.x, 0, P.z))); }
   }
   if (!P.on) return;
   P.t += dt;
-  const out = s.phase === 'climb' || s.phase === 'dive' ? 1 : 1.6, w = P.dir * (1.35 + .3 * Math.sin(P.t * 1.7 + P.n) * PREY.weave[s.flight] * 2);
+  const out = s.phase === 'climb' || s.phase === 'dive' ? 1 : 1.6, zz = P.K.zig ? P.t / P.K.every : 0, zi = Math.floor(zz);
+  // 決まった間隔で左右へ急に折れるものと、なめらかに曲がるものがいる
+  const turn = P.K.zig ? P.K.zig * (zi % 2 ? -1 : 1) * mix(-1, 1, zi ? ss(0, .16, zz - zi) : 1) : .3 * Math.sin(P.t * 1.7 + P.n) * (Math.max(PREY.weave[s.flight], P.K.weave) + P.K.weave * .2) * 2, w = P.dir * (1.35 + turn);
   const vx = Math.sin(w), vz = -Math.cos(w), sp = P.spd * out * ss(-.3, .5, P.t);
   P.x += vx * sp * dt; P.z += vz * sp * dt;
   const g = ground(P.x, P.z), up = ss(0, .6, P.t) * (s.phase === 'recall' ? 1 + P.t * .5 : 1);
-  prey.root.position.set(P.x, g + .35 + up * 1.1 + Math.sin(P.t * 7) * .1, P.z); prey.root.rotation.set(-.12, Math.atan2(vx, vz), -P.dir * .12, 'YXZ'); prey.flap(P.t);
-  if ((P.flapT -= dt) < 0) { P.flapT = .13; snd.play('flap', .16, 1.8, panOf(prey.root.position)); }
-  if (P.t > PREY.stay && s.phase !== 'dive') {   // 草むらへ隠れる
+  const hop = Math.max(0, Math.sin(P.t * P.K.run - .6));
+  if (P.K.run) { prey.root.position.set(P.x, g + .22 + hop * .5, P.z); prey.root.rotation.set(-Math.cos(P.t * P.K.run - .6) * .28, Math.atan2(vx, vz), 0, 'YXZ'); }
+  else { prey.root.position.set(P.x, g + .35 + up * 1.1 + Math.sin(P.t * 7) * .1, P.z); prey.root.rotation.set(-.12, Math.atan2(vx, vz), -P.dir * .12, 'YXZ'); }
+  prey.move(P.t);
+  if ((P.flapT -= dt) < 0) { P.flapT = P.K.run ? 6.283 / P.K.run : .13; P.K.run ? snd.play('rustle', .3, 1.5, panOf(prey.root.position)) : snd.play('flap', .16, 1.8, panOf(prey.root.position)); }
+  if (P.t > PREY.stay * P.K.stay && s.phase !== 'dive') {   // 草むらへ隠れる
     P.on = false; prey.root.visible = false; P.rustled = false; P.wait = PREY.gap; fx.burst(a.set(P.x, g, P.z), .7, 0);
     if (s.phase === 'climb' && P.n >= PREY.count) recall(2, 0), s.cur.hit = 3;
   }
@@ -384,7 +396,7 @@ function stepCam(dt, snap) {
 }
 
 /* ---------- 画面の文字 ---------- */
-let hudTxt = '', hudBar = -1;
+let hudTxt = '', hudBar = -1, hudPrey = '';
 function setHud() {
   const p = s.phase; $('meter').hidden = p !== 'climb'; $('flick').toggleAttribute('hidden', p !== 'ready' || s.hood > 0); $('dayName').textContent = p === 'ready' ? t('day')[s.flight] : ''; $('wind').hidden = !s.daily || p === 'recall' || p === 'card'; $('windV').textContent = unit(s.wind.length(), 'meter-per-second', 1); $('clock').textContent = hudTxt = '';
 }
@@ -394,11 +406,14 @@ function drawHud() {
   else if (s.phase === 'dive') x = unit(Math.round(pick(DIVE.kmh, s.high) * ss(-.1, .85, s.u) / 5) * 5, 'kilometer-per-hour');
   else if (s.phase === 'recall' || s.phase === 'card') x = num(s.clock);
   if (x !== hudTxt) $('clock').textContent = hudTxt = x;
+  // 獲物の名前と、捕まえた時の点の倍率
+  const q = (s.phase === 'climb' || s.phase === 'dive') && s.prey.on ? `${book[s.prey.k] ? '' : '★ '}${t('quarry')[s.prey.k]} ×${num(s.prey.K.pts)}` : '';
+  if (q !== hudPrey) { $('preyName').textContent = hudPrey = q; }
   if (s.daily) $('windA').style.transform = `rotate(${(Math.atan2(s.wind.x, -s.wind.z) + s.yaw).toFixed(2)}rad)`;
   if (s.phase === 'climb') { const w = Math.round(s.wander * 50); if (w !== hudBar) { hudBar = w; $('meterIn').style.transform = `scaleX(${w / 50})`; $('meter').classList.toggle('hot', s.wander > .7); } }
 }
 function row(k, v) { const d = document.createElement('div'), x = document.createElement('dt'), y = document.createElement('dd'); x.textContent = k; y.textContent = v; d.append(x, y); return d; }
-const lines = r => [...(r.hit < 3 ? [row(t('dive'), unit(r.m, 'meter'))] : []), row(t('prey'), t('hit')[r.hit]), row(t('ret'), t('sec', num(r.ret)))];
+const lines = r => [...(r.hit < 3 ? [row(t('dive'), unit(r.m, 'meter'))] : []), row(t('prey'), (r.q === undefined ? '' : (r.isNew ? '★ ' : '') + t('quarry')[r.q] + ' · ') + t('hit')[r.hit]), row(t('ret'), t('sec', num(r.ret)))];
 function showCard() { const r = s.cur; $('cardPts').textContent = t('pts', num(r.pts, 0)); $('cardList').replaceChildren(...lines(r));
   // 獲物を逃した回だけ、広告を見て飛ばし直せる（アプリのみ）。「今日の空」は全員同じ条件なので出さない
   const left = REDO.max - s.redo; s.offer = Ads.canReward && !s.daily && r.hit > 1 && left > 0;
@@ -461,9 +476,9 @@ function frame(now) {
 function setScreen(n) { s.screen = n; document.body.dataset.screen = n; $('result').hidden = n !== 'result'; $('select').hidden = n !== 'select'; if (n !== 'play') $('card').hidden = true; aside(); sync(); }
 // 動きを止める場面と、バナー広告を出す場面（タイトル、遊び方、ポーズ、結果）をそろえる
 function sync() {
-  const how = !$('how').hidden; paused = document.hidden || how || held || busy || frozen;
+  const how = !$('how').hidden, bk = !$('book').hidden; paused = document.hidden || how || bk || held || busy || frozen;
   $('pause').hidden = !held || busy;
-  const ad = !busy && (how || held || s.screen === 'title' || s.screen === 'result'); Ads.setBanner(ad); document.body.classList.toggle('ad', ad && Ads.hasBanner);
+  const ad = !busy && !bk && (how || held || s.screen === 'title' || s.screen === 'result'); Ads.setBanner(ad); document.body.classList.toggle('ad', ad && Ads.hasBanner);
 }
 function hold() { if (s.screen !== 'play' || held || busy) return; held = true; release(); downY = null; snd.setWind(.06, 0); snd.setMusic([.5, .3, 0, 0]); sync(); $('resume').focus({ preventScroll: true }); }
 function unhold() { held = false; sync(); }
@@ -486,7 +501,7 @@ function showResult() {
 }
 function drawLang() {
   $('privacy').href = 'https://techgym.jp/privacy-policy' + (lang() === 'ja' ? '/' : '-en/');
-  const h = t('steps'), list = [h[desktop ? 1 : 0], h[2], h[3], h[desktop ? 5 : 4] + (/ja|zh|th/.test(lang()) && lang() !== 'th' ? '' : ' ') + h[6], h[7], h[8], t('stepBond'), t('stepDaily')];
+  const h = t('steps'), list = [h[desktop ? 1 : 0], h[2], h[3], h[desktop ? 5 : 4] + (/ja|zh|th/.test(lang()) && lang() !== 'th' ? '' : ' ') + h[6], h[7], h[8], t('stepPrey'), t('stepBond'), t('stepDaily')];
   $('steps').replaceChildren(...list.map(x => Object.assign(document.createElement('li'), { textContent: x })));
   $('start').textContent = t(ok ? 'start' : 'loading');
 }
@@ -502,7 +517,7 @@ async function appShare(text, img) {
   try { await native.Share.share(files ? { text, files } : { text }); } catch {}
 }
 // 戻るボタン：プレイ中はポーズ、ポーズ中は再開、遊び方は閉じる、鷹選びはタイトルへ、ほかはアプリを終える
-native?.App?.addListener('backButton', () => { if (busy) return; if (!$('how').hidden) closeHow(); else if (held) withAd(unhold); else if (s.screen === 'play') hold(); else if (s.screen === 'select') goHome(); else native.App.exitApp(); });
+native?.App?.addListener('backButton', () => { if (busy) return; if (!$('how').hidden) closeHow(); else if (!$('book').hidden) closeBook(); else if (held) withAd(unhold); else if (s.screen === 'play') hold(); else if (s.screen === 'select') goHome(); else native.App.exitApp(); });
 const shareText = () => (s.daily ? t('daily') + ' ' + new Intl.DateTimeFormat(lang() + '-u-nu-latn-ca-gregory', { month: 'numeric', day: 'numeric' }).format(new Date()) + '\n' : '') + t('st', num(s.score, 0), unit(Math.max(s.top, 0), 'meter')) + (s.redo ? ` (${t('redone', num(s.redo, 0))})` : '') + ' #techgym';
 $('share').onclick = async () => {
   const text = shareText();
@@ -546,6 +561,34 @@ $('howBtn').onclick = () => { $('how').hidden = false; sync(); $('howClose').foc
 const closeHow = () => withAd(() => { $('how').hidden = true; sync(); $('howBtn').focus({ preventScroll: true }); });
 $('howClose').onclick = closeHow;
 
+/* ---------- 獲物図鑑 ---------- */
+// 小さな絵は、図鑑の裏に隠れた画面へ1つずつ描いて写し取る。捕まえていない獲物は影だけ見せる
+const studio = { scene: new THREE.Scene(), cam: new THREE.PerspectiveCamera(20, 1.25, .1, 60), dark: new THREE.MeshBasicMaterial({ color: 0xc9ab80 }), pics: {} };
+studio.scene.background = new THREE.Color(0xf6e3c3);
+{ const h = new THREE.HemisphereLight(0xffffff, 0xd9b48a, 2.4), d = new THREE.DirectionalLight(0xfff0d8, 2.4); d.position.set(3, 5, 4); studio.scene.add(h, d); }
+function picture(k, known) {
+  const id = k + '|' + known; if (studio.pics[id]) return studio.pics[id];
+  if (!studio.prey) { studio.prey = createPrey(); studio.prey.root.visible = true; studio.scene.add(studio.prey.root); }
+  const p = studio.prey, W = 200, H = 160, r = renderer.getPixelRatio(), c = Object.assign(document.createElement('canvas'), { width: W * 1.5, height: H * 1.5 });
+  p.wear(k); p.move(PREY.kinds[k].run ? .06 : .012); const [z, y, len] = p.view, D = len * 2.75 + .5;
+  studio.cam.position.set(D * .86, y + D * .2, z + D * .46); studio.cam.lookAt(0, y + len * .06, z); studio.scene.overrideMaterial = known ? null : studio.dark;
+  renderer.setViewport(0, 0, W, H); renderer.setScissor(0, 0, W, H); renderer.setScissorTest(true); renderer.render(studio.scene, studio.cam);
+  c.getContext('2d').drawImage(canvas, 0, canvas.height - Math.floor(H * r), Math.floor(W * r), Math.floor(H * r), 0, 0, c.width, c.height);
+  renderer.setScissorTest(false); renderer.setViewport(0, 0, innerWidth, innerHeight);
+  return studio.pics[id] = c;
+}
+function openBook() {
+  $('bookN').textContent = `${num(book.filter(Boolean).length, 0)} / ${num(book.length, 0)}`;
+  $('bookList').replaceChildren(...PREY.kinds.map((K, k) => {
+    const li = document.createElement('li'), n = book[k], add = (tag, x) => { const e = document.createElement(tag); e.textContent = x; li.append(e); };
+    li.append(picture(k, n > 0)); if (!n) { li.className = 'yet'; add('b', '？'); return li; }
+    add('b', t('quarry')[k]); add('span', t('habits')[K.trait]); add('span', `${unit(K.cm, 'centimeter')} · ×${num(K.pts)}`); add('i', t('caught', num(n, 0))); return li;
+  }));
+  $('book').hidden = false; sync(); $('bookClose').focus({ preventScroll: true }); $('book').scrollTop = 0;
+}
+function closeBook() { $('book').hidden = true; sync(); $('bookBtn').focus({ preventScroll: true }); }
+$('bookBtn').onclick = openBook; $('bookClose').onclick = closeBook;
+
 let sound = store.get('sound') !== '0';
 const drawSound = () => { $('sound').setAttribute('aria-pressed', sound); snd.setMuted(!sound); };
 $('sound').onclick = () => { sound = !sound; store.set('sound', sound ? 1 : 0); snd.unlock(); drawSound(); };
@@ -571,7 +614,7 @@ for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.add
 addEventListener('pointerup', () => { touched = true; if (!Ads.showing) snd.unlock(); });   // 最初に触れた時から曲を鳴らす。iPhoneで音が中断された後の復帰も兼ねる
 addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('keydown', e => {
-  if (e.key === 'Escape') { if (!$('how').hidden) closeHow(); else held ? withAd(unhold) : hold(); }
+  if (e.key === 'Escape') { if (!$('how').hidden) closeHow(); else if (!$('book').hidden) closeBook(); else held ? withAd(unhold) : hold(); }
   if (e.code === 'Space' && s.screen === 'play' && !held && !busy) { e.preventDefault(); if (e.repeat) return; s.phase === 'ready' ? cast() : s.phase === 'card' ? nextFlight() : press(); }
 });
 addEventListener('keyup', e => { if (e.code === 'Space') { if (s.screen === 'play') e.preventDefault(); release(); } });
@@ -590,4 +633,4 @@ snd.prepare().catch(e => console.warn('audio', e)).then(() => { drawSound(); ok 
   // ほかの鷹の模様は、題名の画面の間に1羽ずつ描いておく
   const rest = [0, 1, 2].filter(k => k !== kind0), next = () => { if (!rest.length) return; if (s.screen !== 'play') bird.warm(rest.shift()); setTimeout(next, 900); }; setTimeout(next, 1200);
 });
-if (new URLSearchParams(location.search).has('debug')) window.game = { s, tt: t, photo, capture, world, ease, setLevel: v => { level = v; resize(); ease(); }, showCard, showResult, plan, begin, choose, setScreen, drawLang, press, release, cast, dive, nextFlight, groundAt, step, snd, pos, renderer, camera, bird, V, render: () => renderer.render(scene, camera), Ads, pause: v => { frozen = v; sync(); } }; // @web-only
+if (new URLSearchParams(location.search).has('debug')) window.game = { s, prey, book, openBook, tt: t, photo, capture, world, ease, setLevel: v => { level = v; resize(); ease(); }, showCard, showResult, plan, begin, choose, setScreen, drawLang, press, release, cast, dive, nextFlight, groundAt, step, snd, pos, renderer, camera, bird, V, render: () => renderer.render(scene, camera), Ads, pause: v => { frozen = v; sync(); } }; // @web-only

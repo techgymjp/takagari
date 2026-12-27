@@ -21,7 +21,7 @@
 <body data-screen="title">
 <canvas id="view"></canvas>
 
-<div id="hud"><span id="dayName"></span><span id="clock"></span><i id="meter" hidden><b id="meterIn"></b></i></div>
+<div id="hud"><span id="dayName"></span><span id="clock"></span><i id="meter" hidden><b id="meterIn"></b></i><span id="preyName"></span></div>
 <div id="wind" hidden><svg id="windA" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V4M5 11l7-7 7 7"/></svg><span id="windV"></span></div>
 <section id="select" class="panel" hidden>
   <div class="pickRow"><button id="kPrev" type="button" data-a="prevB"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
@@ -51,7 +51,7 @@
   <div class="menu">
     <button id="start" class="main" type="button" disabled data-t="loading">準備中…</button>
     <button id="dailyBtn" type="button" disabled data-t="daily">今日の空</button>
-    <button id="howBtn" type="button" data-t="how">遊び方</button>
+    <div class="row"><button id="bookBtn" type="button" data-t="book">獲物図鑑</button><button id="howBtn" type="button" data-t="how">遊び方</button></div>
     <select id="lang" data-a="lang"></select>
   </div>
 </main>
@@ -62,6 +62,15 @@
     <ol id="steps"></ol>
     <button id="howClose" class="main" type="button" data-t="close">とじる</button>
     <p id="legal"><a id="privacy" target="_blank" rel="noopener" data-t="privacy">プライバシーポリシー</a><button id="adset" type="button" data-t="adset" hidden>広告の設定</button><span id="ver"></span></p>
+  </div>
+</section>
+
+<section id="book" role="dialog" aria-modal="true" aria-labelledby="bookT" hidden>
+  <div class="sheet">
+    <h2 id="bookT"><span data-t="book">獲物図鑑</span> <small id="bookN"></small></h2>
+    <ul id="bookList"></ul>
+    <p id="crane" data-t="crane"></p>
+    <button id="bookClose" class="main" type="button" data-t="close">とじる</button>
   </div>
 </section>
 

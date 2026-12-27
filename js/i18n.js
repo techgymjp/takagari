@@ -3,6 +3,12 @@
 // steps: [放す（スマホ）, 放す（PC）, 昇る, 急降下, 笛（スマホ）, 笛（PC）, 笛の効き目, 離れる, 点]
 const T = {
 "ja": {
+  quarry: ["キジ", "カモ", "ガン", "ヒバリ", "スズメ", "ウサギ", "ウズラ", "ハト", "サケイ", "ヤマウズラ", "サギ", "カラス", "カササギ", "ムクドリ", "ツグミ", "シギ", "バン", "リス"],
+  habits: ["まっすぐ逃げる", "曲がりながら逃げる", "急に折れながら飛ぶ", "すぐに隠れる", "地面を走り、急に曲がる", "ゆっくり飛ぶ"],
+  book: "獲物図鑑",
+  caught: "捕まえた数 {s}",
+  crane: "ツルは、昔の鷹狩りでは獲物でした。希少な種が多いため、このゲームでは狙いません。",
+  stepPrey: "獲物は18種類です。名前の横の数字は、捕まえた時の点の倍率です。★は、まだ図鑑にない獲物です。捕まえると図鑑に残ります。",
   pause: "ポーズ",
   resume: "再開",
   redo: "広告を見て、もう一度飛ばす",
@@ -46,7 +52,7 @@ const T = {
     "上へはじくと、鷹を放します。",
     "クリックするかスペースキーを押すと、鷹を放します。",
     "待つほど高く昇り、急降下が強くなります。ただし、高さの下の帯がいっぱいになると、狩らずに離れてしまいます。",
-    "草むらから鳥が飛び出したら、いまいる所ではなく、行く先の地面を押します。鷹がそこへ急降下します。",
+    "草むらから獲物が飛び出したら、いまいる所ではなく、行く先の地面を押します。鷹がそこへ急降下します。",
     "光の輪が縮み、鷹がこちらを向いたら、空を押し続けて笛を吹きます。",
     "光の輪が縮み、鷹がこちらを向いたら、空の上でマウスのボタンを押し続けるか、スペースキーを押し続けて笛を吹きます。",
     "昇っている間は気持ちが落ち着き、狩りのあとは腕へ帰ってきます。",
@@ -55,6 +61,12 @@ const T = {
   ]
 },
 "en": {
+  quarry: ["Pheasant", "Duck", "Goose", "Lark", "Sparrow", "Rabbit", "Quail", "Pigeon", "Sandgrouse", "Partridge", "Heron", "Crow", "Magpie", "Starling", "Thrush", "Snipe", "Moorhen", "Squirrel"],
+  habits: ["Flees in a straight line", "Curves as it flees", "Zigzags in flight", "Hides quickly", "Runs on the ground and darts aside", "Flies slowly"],
+  book: "Quarry book",
+  caught: "Caught: {s}",
+  crane: "Cranes were once hunted with falcons. Many of their species are now rare, so this game leaves them in peace.",
+  stepPrey: "There are 18 kinds of quarry. The number beside the name multiplies the points for the catch. A ★ marks one not yet in your quarry book. Catch it to add it.",
   pause: "Paused",
   resume: "Resume",
   redo: "Watch an ad to fly again",
@@ -98,7 +110,7 @@ const T = {
     "Swipe up to release the falcon.",
     "Click or press the space bar to release the falcon.",
     "The longer you wait, the higher it climbs and the harder it dives. But if the bar under the height fills up, it flies off without hunting.",
-    "When a bird bursts from the grass, tap the ground where it is heading, not where it is. The falcon dives there.",
+    "When quarry bursts from the grass, tap the ground where it is heading, not where it is. The falcon dives there.",
     "When the ring of light closes in and the falcon looks at you, press and hold the sky to whistle.",
     "When the ring of light closes in and the falcon looks at you, hold the mouse button on the sky, or hold the space bar, to whistle.",
     "While it climbs, this calms it. After the hunt, it calls the falcon back to your arm.",
@@ -107,6 +119,12 @@ const T = {
   ]
 },
 "es": {
+  quarry: ["Faisán", "Pato", "Ganso", "Alondra", "Gorrión", "Conejo", "Codorniz", "Paloma", "Ganga", "Perdiz", "Garza", "Corneja", "Urraca", "Estornino", "Zorzal", "Agachadiza", "Gallineta", "Ardilla"],
+  habits: ["Huye en línea recta", "Huye en curva", "Vuela en zigzag", "Se esconde pronto", "Corre por el suelo y gira de golpe", "Vuela despacio"],
+  book: "Libro de presas",
+  caught: "Capturas: {s}",
+  crane: "Antiguamente se cazaban grullas con halcones. Muchas de sus especies son hoy raras, así que en este juego no se cazan.",
+  stepPrey: "Hay 18 tipos de presas. El número junto al nombre multiplica los puntos de la captura. La ★ indica una que aún no está en tu libro. Captúrala para añadirla.",
   pause: "Pausa",
   resume: "Continuar",
   redo: "Ver un anuncio y volver a volar",
@@ -159,6 +177,12 @@ const T = {
   ]
 },
 "pt": {
+  quarry: ["Faisão", "Pato", "Ganso", "Cotovia", "Pardal", "Coelho", "Codorna", "Pombo", "Cortiçol", "Perdiz", "Garça", "Gralha", "Pega", "Estorninho", "Tordo", "Narceja", "Galinha-d’água", "Esquilo"],
+  habits: ["Foge em linha reta", "Foge fazendo curvas", "Voa em zigue-zague", "Esconde-se rápido", "Corre pelo chão e vira de repente", "Voa devagar"],
+  book: "Livro de presas",
+  caught: "Capturas: {s}",
+  crane: "Antigamente, caçavam-se grous com falcões. Muitas de suas espécies hoje são raras, por isso não são caçadas neste jogo.",
+  stepPrey: "Há 18 tipos de presas. O número ao lado do nome multiplica os pontos da captura. A ★ indica uma que ainda não está no seu livro. Capture-a para adicioná-la.",
   pause: "Pausa",
   resume: "Continuar",
   redo: "Ver um anúncio e voar de novo",
@@ -211,6 +235,12 @@ const T = {
   ]
 },
 "de": {
+  quarry: ["Fasan", "Ente", "Gans", "Lerche", "Spatz", "Kaninchen", "Wachtel", "Taube", "Flughuhn", "Rebhuhn", "Reiher", "Krähe", "Elster", "Star", "Drossel", "Schnepfe", "Teichhuhn", "Eichhörnchen"],
+  habits: ["Flieht geradeaus", "Flieht in Kurven", "Fliegt im Zickzack", "Versteckt sich schnell", "Läuft am Boden und schlägt Haken", "Fliegt langsam"],
+  book: "Beutebuch",
+  caught: "Gefangen: {s}",
+  crane: "Früher wurden mit Falken auch Kraniche gejagt. Viele Kranicharten sind heute selten, deshalb werden sie hier nicht gejagt.",
+  stepPrey: "Es gibt 18 Beutearten. Die Zahl neben dem Namen vervielfacht die Punkte für den Fang. Ein ★ zeigt Beute, die noch in deinem Buch fehlt. Fange sie, um sie einzutragen.",
   pause: "Pause",
   resume: "Weiter",
   redo: "Werbung ansehen und noch einmal fliegen",
@@ -263,6 +293,12 @@ const T = {
   ]
 },
 "fr": {
+  quarry: ["Faisan", "Canard", "Oie", "Alouette", "Moineau", "Lapin", "Caille", "Pigeon", "Ganga", "Perdrix", "Héron", "Corneille", "Pie", "Étourneau", "Grive", "Bécassine", "Poule d’eau", "Écureuil"],
+  habits: ["Fuit en ligne droite", "Fuit en courbe", "Vole en zigzag", "Se cache vite", "Court au sol et tourne brusquement", "Vole lentement"],
+  book: "Carnet de proies",
+  caught: "Prises : {s}",
+  crane: "Autrefois, on chassait la grue au faucon. Beaucoup de ses espèces sont aujourd’hui rares : ce jeu les laisse en paix.",
+  stepPrey: "Il y a 18 sortes de proies. Le nombre à côté du nom multiplie les points de la prise. Une ★ signale une proie absente de votre carnet. Attrapez-la pour l’ajouter.",
   pause: "Pause",
   resume: "Reprendre",
   redo: "Voir une pub et revoler",
@@ -315,6 +351,12 @@ const T = {
   ]
 },
 "it": {
+  quarry: ["Fagiano", "Anatra", "Oca", "Allodola", "Passero", "Coniglio", "Quaglia", "Piccione", "Grandule", "Pernice", "Airone", "Cornacchia", "Gazza", "Storno", "Tordo", "Beccaccino", "Gallinella d’acqua", "Scoiattolo"],
+  habits: ["Fugge in linea retta", "Fugge curvando", "Vola a zigzag", "Si nasconde presto", "Corre a terra e scarta di colpo", "Vola lentamente"],
+  book: "Libro delle prede",
+  caught: "Catture: {s}",
+  crane: "Un tempo con i falchi si cacciavano anche le gru. Molte specie oggi sono rare, perciò in questo gioco non si cacciano.",
+  stepPrey: "Ci sono 18 tipi di prede. Il numero accanto al nome moltiplica i punti della cattura. La ★ indica una preda che manca nel tuo libro. Catturala per aggiungerla.",
   pause: "Pausa",
   resume: "Riprendi",
   redo: "Guarda un annuncio e rivola",
@@ -367,6 +409,12 @@ const T = {
   ]
 },
 "ko": {
+  quarry: ["꿩", "오리", "기러기", "종달새", "참새", "토끼", "메추라기", "비둘기", "사막꿩", "자고새", "왜가리", "까마귀", "까치", "찌르레기", "지빠귀", "도요새", "쇠물닭", "다람쥐"],
+  habits: ["똑바로 달아남", "휘어지며 달아남", "지그재그로 낢", "금세 숨음", "땅을 달리다 급히 꺾음", "천천히 낢"],
+  book: "사냥감 도감",
+  caught: "잡은 수 {s}",
+  crane: "두루미는 옛 매사냥의 사냥감이었습니다. 희귀한 종이 많아 이 게임에서는 노리지 않습니다.",
+  stepPrey: "사냥감은 18종류입니다. 이름 옆의 숫자는 잡았을 때의 점수 배율입니다. ★는 아직 도감에 없는 사냥감입니다. 잡으면 도감에 남습니다.",
   pause: "일시정지",
   resume: "계속하기",
   redo: "광고 보고 다시 날리기",
@@ -419,6 +467,12 @@ const T = {
   ]
 },
 "zh-Hant": {
+  quarry: ["雉雞", "野鴨", "雁", "雲雀", "麻雀", "兔子", "鵪鶉", "鴿子", "沙雞", "山鶉", "鷺", "烏鴉", "喜鵲", "椋鳥", "鶇", "鷸", "紅冠水雞", "松鼠"],
+  habits: ["直線逃走", "邊轉彎邊逃", "急轉折飛", "很快躲起來", "在地面奔跑並急轉", "飛得很慢"],
+  book: "獵物圖鑑",
+  caught: "捕獲數 {s}",
+  crane: "鶴曾是古代鷹獵的獵物。因為許多種類已很稀少，本遊戲不以牠們為目標。",
+  stepPrey: "獵物有 18 種。名稱旁的數字是捕獲時的得分倍率。★ 表示圖鑑中還沒有的獵物，捕獲後就會記錄在圖鑑裡。",
   pause: "暫停",
   resume: "繼續",
   redo: "看廣告，再飛一次",
@@ -471,6 +525,12 @@ const T = {
   ]
 },
 "id": {
+  quarry: ["Pegar", "Bebek", "Angsa", "Branjangan", "Burung gereja", "Kelinci", "Puyuh", "Merpati", "Ayam pasir", "Ayam hutan kelabu", "Cangak", "Gagak", "Murai", "Jalak", "Anis", "Berkik", "Mandar", "Tupai"],
+  habits: ["Kabur lurus", "Kabur sambil berbelok", "Terbang zig-zag", "Cepat bersembunyi", "Berlari di tanah dan berbelok tajam", "Terbang pelan"],
+  book: "Buku buruan",
+  caught: "Tertangkap: {s}",
+  crane: "Dahulu burung jenjang diburu dengan elang. Banyak jenisnya kini langka, jadi gim ini tidak memburunya.",
+  stepPrey: "Ada 18 jenis buruan. Angka di samping nama mengalikan poin tangkapan. ★ berarti belum ada di buku buruanmu. Tangkap untuk menambahkannya.",
   pause: "Jeda",
   resume: "Lanjutkan",
   redo: "Tonton iklan untuk terbang lagi",
@@ -523,6 +583,12 @@ const T = {
   ]
 },
 "ru": {
+  quarry: ["Фазан", "Утка", "Гусь", "Жаворонок", "Воробей", "Кролик", "Перепел", "Голубь", "Рябок", "Куропатка", "Цапля", "Ворона", "Сорока", "Скворец", "Дрозд", "Бекас", "Камышница", "Белка"],
+  habits: ["Уходит по прямой", "Уходит по дуге", "Летит зигзагом", "Быстро прячется", "Бежит по земле и резко сворачивает", "Летит медленно"],
+  book: "Книга добычи",
+  caught: "Поймано: {s}",
+  crane: "Когда-то с соколами охотились и на журавлей. Многие их виды теперь редки, поэтому в этой игре на них не охотятся.",
+  stepPrey: "Всего 18 видов добычи. Число рядом с названием умножает очки за поимку. ★ отмечает добычу, которой ещё нет в книге. Поймайте её, чтобы добавить.",
   pause: "Пауза",
   resume: "Продолжить",
   redo: "Посмотреть рекламу и повторить полёт",
@@ -575,6 +641,12 @@ const T = {
   ]
 },
 "vi": {
+  quarry: ["Chim trĩ", "Vịt", "Ngỗng", "Sơn ca", "Chim sẻ", "Thỏ", "Chim cút", "Bồ câu", "Gà cát", "Gà gô", "Diệc", "Quạ", "Ác là", "Sáo", "Chim hoét", "Chim dẽ giun", "Kịch", "Sóc"],
+  habits: ["Chạy thẳng", "Vừa chạy vừa lượn", "Bay ngoằn ngoèo", "Trốn rất nhanh", "Chạy trên đất và rẽ gấp", "Bay chậm"],
+  book: "Sổ con mồi",
+  caught: "Đã bắt: {s}",
+  crane: "Ngày xưa người ta dùng chim ưng săn sếu. Nhiều loài sếu nay đã hiếm nên trò chơi này không săn chúng.",
+  stepPrey: "Có 18 loại con mồi. Con số cạnh tên là hệ số nhân điểm khi bắt được. ★ là con mồi chưa có trong sổ. Bắt được thì nó sẽ được ghi lại.",
   pause: "Tạm dừng",
   resume: "Tiếp tục",
   redo: "Xem quảng cáo để bay lại",
@@ -627,6 +699,12 @@ const T = {
   ]
 },
 "tr": {
+  quarry: ["Sülün", "Ördek", "Kaz", "Tarla kuşu", "Serçe", "Tavşan", "Bıldırcın", "Güvercin", "Bağırtlak", "Keklik", "Balıkçıl", "Karga", "Saksağan", "Sığırcık", "Ardıç kuşu", "Su çulluğu", "Saz tavuğu", "Sincap"],
+  habits: ["Düz kaçar", "Kıvrılarak kaçar", "Zikzak uçar", "Çabuk saklanır", "Yerde koşar, aniden döner", "Yavaş uçar"],
+  book: "Av defteri",
+  caught: "Yakalanan: {s}",
+  crane: "Eskiden doğanlarla turna da avlanırdı. Birçok türü artık nadir olduğu için bu oyunda avlanmazlar.",
+  stepPrey: "18 çeşit av vardır. Adın yanındaki sayı, yakalama puanını çarpar. ★ henüz defterinde olmayan avı gösterir. Yakalayınca deftere eklenir.",
   pause: "Duraklatıldı",
   resume: "Devam et",
   redo: "Reklam izle ve yeniden uçur",
@@ -679,6 +757,12 @@ const T = {
   ]
 },
 "th": {
+  quarry: ["ไก่ฟ้า", "เป็ด", "ห่าน", "นกจาบฝน", "นกกระจอก", "กระต่าย", "นกคุ่ม", "นกพิราบ", "ไก่ทราย", "นกกระทา", "นกกระสา", "อีกา", "นกสาลิกาปากดำ", "นกกิ้งโครง", "นกเดินดง", "นกปากซ่อม", "นกอีล้ำ", "กระรอก"],
+  habits: ["หนีเป็นเส้นตรง", "หนีพลางเลี้ยวโค้ง", "บินซิกแซก", "ซ่อนตัวเร็ว", "วิ่งบนพื้นและหักเลี้ยวกะทันหัน", "บินช้า"],
+  book: "สมุดเหยื่อ",
+  caught: "จับได้ {s}",
+  crane: "ในอดีตนกกระเรียนเคยเป็นเหยื่อของการล่าด้วยเหยี่ยว ปัจจุบันหลายชนิดหายาก เกมนี้จึงไม่ล่า",
+  stepPrey: "เหยื่อมี 18 ชนิด ตัวเลขข้างชื่อคือตัวคูณคะแนนเมื่อจับได้ ★ คือเหยื่อที่ยังไม่มีในสมุด เมื่อจับได้จะถูกบันทึกไว้",
   pause: "หยุดชั่วคราว",
   resume: "เล่นต่อ",
   redo: "ดูโฆษณาเพื่อบินอีกครั้ง",
@@ -731,6 +815,12 @@ const T = {
   ]
 },
 "ar": {
+  quarry: ["تدرج", "بطة", "إوزة", "قبّرة", "عصفور", "أرنب", "سمّان", "حمامة", "قطا", "حجل", "بلشون", "غراب", "عقعق", "زرزور", "سمنة", "شنقب", "دجاجة الماء", "سنجاب"],
+  habits: ["يهرب في خط مستقيم", "يهرب منعطفًا", "يطير متعرجًا", "يختبئ بسرعة", "يركض على الأرض وينعطف فجأة", "يطير ببطء"],
+  book: "دفتر الطرائد",
+  caught: "عدد الصيد: {s}",
+  crane: "كانت طيور الكركي تُصاد بالصقور قديمًا. كثير من أنواعها نادر اليوم، لذلك لا تُصاد في هذه اللعبة.",
+  stepPrey: "هناك 18 نوعًا من الطرائد. الرقم بجانب الاسم يضاعف نقاط الصيد. تشير ★ إلى طريدة ليست في دفترك بعد. اصطدها لتُضاف إليه.",
   pause: "إيقاف مؤقت",
   resume: "متابعة",
   redo: "شاهد إعلانًا لتطير مجددًا",
@@ -784,6 +874,12 @@ const T = {
   ]
 },
 "hi": {
+  quarry: ["फ़ेज़ेंट", "बत्तख़", "कलहंस", "चंडूल", "गौरैया", "ख़रगोश", "बटेर", "कबूतर", "भटतीतर", "तीतर", "बगुला", "कौआ", "मैगपाई", "तेलियर", "कस्तूरा", "चाहा", "जलमुर्गी", "गिलहरी"],
+  habits: ["सीधे भागता है", "मुड़ते हुए भागता है", "टेढ़ा-मेढ़ा उड़ता है", "जल्दी छिप जाता है", "ज़मीन पर दौड़कर अचानक मुड़ता है", "धीरे उड़ता है"],
+  book: "शिकार की किताब",
+  caught: "पकड़े गए: {s}",
+  crane: "पुराने समय में बाज़ से सारस का भी शिकार होता था। उनकी कई प्रजातियाँ अब दुर्लभ हैं, इसलिए इस खेल में उनका शिकार नहीं होता।",
+  stepPrey: "शिकार 18 तरह के हैं। नाम के पास का अंक पकड़ के अंकों का गुणक है। ★ यानी वह अभी आपकी किताब में नहीं है। पकड़ने पर वह किताब में जुड़ जाता है।",
   pause: "रुका हुआ",
   resume: "जारी रखें",
   redo: "विज्ञापन देखकर फिर उड़ाएँ",
@@ -836,6 +932,12 @@ const T = {
   ]
 },
 "bn": {
+  quarry: ["ফেজেন্ট", "হাঁস", "রাজহাঁস", "ভরত পাখি", "চড়ুই", "খরগোশ", "কোয়েল", "পায়রা", "বাটবাটে", "তিতির", "বক", "কাক", "ম্যাগপাই", "কাঠশালিক", "দামা", "কাদাখোঁচা", "জলমুরগি", "কাঠবিড়ালি"],
+  habits: ["সোজা পালায়", "বাঁক নিয়ে পালায়", "এঁকেবেঁকে ওড়ে", "দ্রুত লুকায়", "মাটিতে দৌড়ে হঠাৎ মোড় নেয়", "ধীরে ওড়ে"],
+  book: "শিকারের বই",
+  caught: "ধরা হয়েছে: {s}",
+  crane: "আগে বাজপাখি দিয়ে সারসও শিকার করা হতো। এদের অনেক প্রজাতি এখন বিরল, তাই এই খেলায় এদের শিকার করা হয় না।",
+  stepPrey: "শিকার ১৮ রকমের। নামের পাশের সংখ্যা ধরার পয়েন্টের গুণক। ★ মানে শিকারটি এখনও আপনার বইয়ে নেই। ধরলে বইয়ে যোগ হবে।",
   pause: "বিরতি",
   resume: "চালিয়ে যান",
   redo: "বিজ্ঞাপন দেখে আবার ওড়ান",
@@ -888,6 +990,12 @@ const T = {
   ]
 },
 "ur": {
+  quarry: ["فیزنٹ", "بطخ", "قاز", "چنڈول", "چڑیا", "خرگوش", "بٹیر", "کبوتر", "بھٹ تیتر", "تیتر", "بگلا", "کوا", "عقعق", "تلیر", "کستورا", "چاہا", "جل مرغی", "گلہری"],
+  habits: ["سیدھا بھاگتا ہے", "مڑتے ہوئے بھاگتا ہے", "آڑا ترچھا اڑتا ہے", "جلدی چھپ جاتا ہے", "زمین پر دوڑ کر اچانک مڑتا ہے", "آہستہ اڑتا ہے"],
+  book: "شکار کی کتاب",
+  caught: "پکڑے گئے: {s}",
+  crane: "پرانے زمانے میں باز سے کونج کا شکار بھی ہوتا تھا۔ اس کی کئی اقسام اب نایاب ہیں، اس لیے اس کھیل میں ان کا شکار نہیں ہوتا۔",
+  stepPrey: "شکار کی 18 اقسام ہیں۔ نام کے ساتھ لکھا عدد پکڑنے کے پوائنٹس کو ضرب دیتا ہے۔ ★ کا مطلب ہے کہ وہ ابھی آپ کی کتاب میں نہیں۔ پکڑنے پر شامل ہو جائے گا۔",
   pause: "وقفہ",
   resume: "جاری رکھیں",
   redo: "اشتہار دیکھ کر دوبارہ اڑائیں",
@@ -941,6 +1049,12 @@ const T = {
   ]
 },
 "sw": {
+  quarry: ["Fesanti", "Bata", "Bata bukini", "Kipozamataza", "Shomoro", "Sungura", "Tombo", "Njiwa", "Firigogo", "Kwale", "Kongoti", "Kunguru", "Magpai", "Kwenzi", "Kiruwiji", "Sululu", "Kukuziwa", "Kindi"],
+  habits: ["Hukimbia moja kwa moja", "Hukimbia akipinda", "Huruka kwa zigizaga", "Hujificha haraka", "Hukimbia ardhini na kugeuka ghafla", "Huruka polepole"],
+  book: "Kitabu cha mawindo",
+  caught: "Waliokamatwa: {s}",
+  crane: "Zamani korongo waliwindwa kwa kipanga. Aina nyingi sasa ni adimu, kwa hiyo mchezo huu hauwawindi.",
+  stepPrey: "Kuna aina 18 za mawindo. Namba iliyo kando ya jina huzidisha pointi za kukamata. ★ ni windo ambalo bado halimo kitabuni. Likamate ili liongezwe.",
   pause: "Imesimamishwa",
   resume: "Endelea",
   redo: "Tazama tangazo urushe tena",
@@ -993,6 +1107,12 @@ const T = {
   ]
 },
 "ta": {
+  quarry: ["ஃபெசன்ட்", "வாத்து", "பெருவாத்து", "வானம்பாடி", "சிட்டுக்குருவி", "முயல்", "காடை", "புறா", "கல்கவுதாரி", "கவுதாரி", "நாரை", "காகம்", "மேக்பை", "சோளக்குருவி", "பூங்குருவி", "உள்ளான்", "தாழைக்கோழி", "அணில்"],
+  habits: ["நேராகத் தப்பும்", "வளைந்து தப்பும்", "வளைந்து நெளிந்து பறக்கும்", "விரைவில் ஒளியும்", "தரையில் ஓடித் திடீரெனத் திரும்பும்", "மெதுவாகப் பறக்கும்"],
+  book: "இரைக் கையேடு",
+  caught: "பிடித்தவை: {s}",
+  crane: "முற்காலத்தில் வல்லூறுகளால் கொக்குகளும் வேட்டையாடப்பட்டன. அவற்றின் பல இனங்கள் இன்று அரிதானவை. அதனால் இந்த விளையாட்டில் அவை வேட்டையாடப்படுவதில்லை.",
+  stepPrey: "18 வகை இரைகள் உள்ளன. பெயரின் அருகிலுள்ள எண் பிடிக்கும்போது கிடைக்கும் புள்ளிகளைப் பெருக்கும். ★ என்பது இன்னும் கையேட்டில் இல்லாத இரை. பிடித்தால் அது சேர்க்கப்படும்.",
   pause: "இடைநிறுத்தம்",
   resume: "தொடரவும்",
   redo: "விளம்பரம் பார்த்து மீண்டும் பறக்கவிடுங்கள்",

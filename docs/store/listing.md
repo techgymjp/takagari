@@ -29,7 +29,7 @@ Play Console の「ストアの掲載情報」に貼り付けて使います。�
 ■ 遊び方は指1本
 ・上へはじいて、鷹を放す
 ・待つほど高く昇り、急降下が強くなる。待ちすぎると、狩らずに離れてしまう
-・草むらから鳥が飛び出したら、行く先の地面を押す。鷹がそこへ一気に急降下する
+・草むらから獲物が飛び出したら、行く先の地面を押す。鷹がそこへ一気に急降下する
 ・鷹がこちらを向いた時に、空を押し続けて笛を吹く。鷹が腕へ帰ってくる
 
 ■ 性格の違う3羽の鷹
@@ -37,6 +37,11 @@ Play Console の「ストアの掲載情報」に貼り付けて使います。�
 ・昇るのは遅いが、こちらをよく見る年長のハヤブサ
 ・力強いが、笛の間違いに厳しい白いシロハヤブサ
 ・腕に戻るたびになつき、こちらを見る時間が長くなる
+
+■ 獲物は18種類、図鑑つき
+・キジ、カモ、サギ、シギ、地面を走るウサギやリスなど
+・捕まえた獲物は、図鑑に残る
+・小さく速い獲物ほど、点が高い。目の前の1羽を狙うか、次を待つか
 
 ■ 今日の空
 ・1日1回、その日の全員が同じ鷹、同じ風、同じ獲物で飛ぶ
@@ -74,7 +79,7 @@ Stand in the desert as a falconer: send your bird into the sky, dive on the quar
 ■ Play with one finger
 • Swipe up to release the falcon
 • The longer you wait, the higher it climbs and the harder it dives. Wait too long and it flies off without hunting
-• When a bird bursts from the grass, tap the ground where it is heading
+• When quarry bursts from the grass, tap the ground where it is heading
 • When the falcon looks at you, press and hold the sky to whistle it home
 
 ■ Three falcons, three tempers
@@ -82,6 +87,11 @@ Stand in the desert as a falconer: send your bird into the sky, dive on the quar
 • An elder peregrine: climbs slowly, but looks to you often
 • A white gyrfalcon: powerful, but unforgiving of a wrong whistle
 • Every return deepens the bond
+
+■ 18 kinds of quarry, and a book to fill
+• Pheasants, ducks, herons, zigzagging snipe, rabbits and squirrels on the ground
+• Every new catch is added to your quarry book
+• Smaller, faster quarry scores more. Dive now, or wait for the next?
 
 ■ Today's sky
 • Once a day, everyone flies the same falcon with the same wind and birds
@@ -102,7 +112,7 @@ Raise your arm, and wait.
 |---|---|---|
 | アイコン | `icon-512.png` | 512 × 512 |
 | フィーチャー グラフィック（文字なし、日英共通） | `feature-graphic.jpg` | 1024 × 500 |
-| スクリーンショット（日本語） | `ja-1-select.jpg` 〜 `ja-5-result.jpg` | 1080 × 1920 |
-| スクリーンショット（英語） | `en-1-select.jpg` 〜 `en-5-result.jpg` | 1080 × 1920 |
+| スクリーンショット（日本語） | `ja-1-select.jpg` 〜 `ja-6-book.jpg` | 1080 × 1920 |
+| スクリーンショット（英語） | `en-1-select.jpg` 〜 `en-6-book.jpg` | 1080 × 1920 |
 
 リリースノートは `release-notes.txt` をそのまま貼り付けます。
