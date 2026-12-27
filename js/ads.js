@@ -12,11 +12,11 @@ export const Ads = (() => {
         rewarded: 'ca-app-pub-3940256099942544/5224354917',
         banner: 'ca-app-pub-3940256099942544/6300978111',
       },
-      // 本番の広告ユニット(AdMob の「鷹狩り」Android)。ID が届いたらここへ入れる。空の種類は本番ビルドでは出さない
+      // 本番の広告ユニット(AdMob の「鷹狩り」Android)。空の種類は本番ビルドでは出さない
       production: {
-        interstitial: '',
-        rewarded: '',
-        banner: '',
+        interstitial: 'ca-app-pub-6411535997477460/2707213797',
+        rewarded: 'ca-app-pub-6411535997477460/8889478763',
+        banner: 'ca-app-pub-6411535997477460/1585703818',
       },
     },
   };

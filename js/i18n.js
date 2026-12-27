@@ -3,6 +3,8 @@
 // steps: [放す（スマホ）, 放す（PC）, 昇る, 急降下, 笛（スマホ）, 笛（PC）, 笛の効き目, 離れる, 点]
 const T = {
 "ja": {
+  places: ["砂漠", "日本の河原"],
+  stepPlace: "鷹を選ぶ画面で、砂漠と日本の河原を切り替えられます。場所によって、出会える獲物が変わります。「今日の空」の場所は日替わりです。",
   quarry: ["キジ", "カモ", "ガン", "ヒバリ", "スズメ", "ウサギ", "ウズラ", "ハト", "サケイ", "ヤマウズラ", "サギ", "カラス", "カササギ", "ムクドリ", "ツグミ", "シギ", "バン", "リス"],
   habits: ["まっすぐ逃げる", "曲がりながら逃げる", "急に折れながら飛ぶ", "すぐに隠れる", "地面を走り、急に曲がる", "ゆっくり飛ぶ"],
   book: "獲物図鑑",
@@ -61,6 +63,8 @@ const T = {
   ]
 },
 "en": {
+  places: ["Desert", "Japanese riverbank"],
+  stepPlace: "Switch between the desert and a Japanese riverbank where you choose your falcon. Each place has its own quarry. Today’s sky changes place from day to day.",
   quarry: ["Pheasant", "Duck", "Goose", "Lark", "Sparrow", "Rabbit", "Quail", "Pigeon", "Sandgrouse", "Partridge", "Heron", "Crow", "Magpie", "Starling", "Thrush", "Snipe", "Moorhen", "Squirrel"],
   habits: ["Flees in a straight line", "Curves as it flees", "Zigzags in flight", "Hides quickly", "Runs on the ground and darts aside", "Flies slowly"],
   book: "Quarry book",
@@ -119,6 +123,8 @@ const T = {
   ]
 },
 "es": {
+  places: ["Desierto", "Ribera japonesa"],
+  stepPlace: "Al elegir el halcón puedes cambiar entre el desierto y una ribera japonesa. Cada lugar tiene sus propias presas. El lugar del cielo de hoy cambia según el día.",
   quarry: ["Faisán", "Pato", "Ganso", "Alondra", "Gorrión", "Conejo", "Codorniz", "Paloma", "Ganga", "Perdiz", "Garza", "Corneja", "Urraca", "Estornino", "Zorzal", "Agachadiza", "Gallineta", "Ardilla"],
   habits: ["Huye en línea recta", "Huye en curva", "Vuela en zigzag", "Se esconde pronto", "Corre por el suelo y gira de golpe", "Vuela despacio"],
   book: "Libro de presas",
@@ -177,6 +183,8 @@ const T = {
   ]
 },
 "pt": {
+  places: ["Deserto", "Margem de rio japonesa"],
+  stepPlace: "Ao escolher o falcão, você pode alternar entre o deserto e a margem de um rio japonês. Cada lugar tem suas próprias presas. O lugar do céu de hoje muda conforme o dia.",
   quarry: ["Faisão", "Pato", "Ganso", "Cotovia", "Pardal", "Coelho", "Codorna", "Pombo", "Cortiçol", "Perdiz", "Garça", "Gralha", "Pega", "Estorninho", "Tordo", "Narceja", "Galinha-d’água", "Esquilo"],
   habits: ["Foge em linha reta", "Foge fazendo curvas", "Voa em zigue-zague", "Esconde-se rápido", "Corre pelo chão e vira de repente", "Voa devagar"],
   book: "Livro de presas",
@@ -235,6 +243,8 @@ const T = {
   ]
 },
 "de": {
+  places: ["Wüste", "Japanisches Flussufer"],
+  stepPlace: "Bei der Wahl des Falken kannst du zwischen der Wüste und einem japanischen Flussufer wechseln. Jeder Ort hat eigene Beute. Der Ort des heutigen Himmels wechselt von Tag zu Tag.",
   quarry: ["Fasan", "Ente", "Gans", "Lerche", "Spatz", "Kaninchen", "Wachtel", "Taube", "Flughuhn", "Rebhuhn", "Reiher", "Krähe", "Elster", "Star", "Drossel", "Schnepfe", "Teichhuhn", "Eichhörnchen"],
   habits: ["Flieht geradeaus", "Flieht in Kurven", "Fliegt im Zickzack", "Versteckt sich schnell", "Läuft am Boden und schlägt Haken", "Fliegt langsam"],
   book: "Beutebuch",
@@ -293,6 +303,8 @@ const T = {
   ]
 },
 "fr": {
+  places: ["Désert", "Rivière japonaise"],
+  stepPlace: "En choisissant le faucon, vous pouvez passer du désert au bord d’une rivière japonaise. Chaque lieu a ses propres proies. Le lieu du ciel du jour change selon les jours.",
   quarry: ["Faisan", "Canard", "Oie", "Alouette", "Moineau", "Lapin", "Caille", "Pigeon", "Ganga", "Perdrix", "Héron", "Corneille", "Pie", "Étourneau", "Grive", "Bécassine", "Poule d’eau", "Écureuil"],
   habits: ["Fuit en ligne droite", "Fuit en courbe", "Vole en zigzag", "Se cache vite", "Court au sol et tourne brusquement", "Vole lentement"],
   book: "Carnet de proies",
@@ -351,6 +363,8 @@ const T = {
   ]
 },
 "it": {
+  places: ["Deserto", "Riva giapponese"],
+  stepPlace: "Quando scegli il falco puoi passare dal deserto alla riva di un fiume giapponese. Ogni luogo ha le sue prede. Il luogo del cielo di oggi cambia a seconda del giorno.",
   quarry: ["Fagiano", "Anatra", "Oca", "Allodola", "Passero", "Coniglio", "Quaglia", "Piccione", "Grandule", "Pernice", "Airone", "Cornacchia", "Gazza", "Storno", "Tordo", "Beccaccino", "Gallinella d’acqua", "Scoiattolo"],
   habits: ["Fugge in linea retta", "Fugge curvando", "Vola a zigzag", "Si nasconde presto", "Corre a terra e scarta di colpo", "Vola lentamente"],
   book: "Libro delle prede",
@@ -409,6 +423,8 @@ const T = {
   ]
 },
 "ko": {
+  places: ["사막", "일본의 강변"],
+  stepPlace: "매를 고르는 화면에서 사막과 일본의 강변을 바꿀 수 있습니다. 장소에 따라 만나는 사냥감이 다릅니다. ‘오늘의 하늘’의 장소는 날마다 바뀝니다.",
   quarry: ["꿩", "오리", "기러기", "종달새", "참새", "토끼", "메추라기", "비둘기", "사막꿩", "자고새", "왜가리", "까마귀", "까치", "찌르레기", "지빠귀", "도요새", "쇠물닭", "다람쥐"],
   habits: ["똑바로 달아남", "휘어지며 달아남", "지그재그로 낢", "금세 숨음", "땅을 달리다 급히 꺾음", "천천히 낢"],
   book: "사냥감 도감",
@@ -467,6 +483,8 @@ const T = {
   ]
 },
 "zh-Hant": {
+  places: ["沙漠", "日本的河岸"],
+  stepPlace: "在選擇獵鷹的畫面，可以切換沙漠和日本的河岸。不同地點會遇到不同的獵物。「今日的天空」的地點會依日期更換。",
   quarry: ["雉雞", "野鴨", "雁", "雲雀", "麻雀", "兔子", "鵪鶉", "鴿子", "沙雞", "山鶉", "鷺", "烏鴉", "喜鵲", "椋鳥", "鶇", "鷸", "紅冠水雞", "松鼠"],
   habits: ["直線逃走", "邊轉彎邊逃", "急轉折飛", "很快躲起來", "在地面奔跑並急轉", "飛得很慢"],
   book: "獵物圖鑑",
@@ -525,6 +543,8 @@ const T = {
   ]
 },
 "id": {
+  places: ["Gurun", "Tepi sungai Jepang"],
+  stepPlace: "Saat memilih elang, kamu bisa berganti antara gurun dan tepi sungai di Jepang. Tiap tempat punya buruan sendiri. Tempat untuk langit hari ini berganti menurut hari.",
   quarry: ["Pegar", "Bebek", "Angsa", "Branjangan", "Burung gereja", "Kelinci", "Puyuh", "Merpati", "Ayam pasir", "Ayam hutan kelabu", "Cangak", "Gagak", "Murai", "Jalak", "Anis", "Berkik", "Mandar", "Tupai"],
   habits: ["Kabur lurus", "Kabur sambil berbelok", "Terbang zig-zag", "Cepat bersembunyi", "Berlari di tanah dan berbelok tajam", "Terbang pelan"],
   book: "Buku buruan",
@@ -583,6 +603,8 @@ const T = {
   ]
 },
 "ru": {
+  places: ["Пустыня", "Берег реки в Японии"],
+  stepPlace: "При выборе сокола можно переключаться между пустыней и берегом реки в Японии. В каждом месте своя добыча. Место для сегодняшнего неба меняется по дням.",
   quarry: ["Фазан", "Утка", "Гусь", "Жаворонок", "Воробей", "Кролик", "Перепел", "Голубь", "Рябок", "Куропатка", "Цапля", "Ворона", "Сорока", "Скворец", "Дрозд", "Бекас", "Камышница", "Белка"],
   habits: ["Уходит по прямой", "Уходит по дуге", "Летит зигзагом", "Быстро прячется", "Бежит по земле и резко сворачивает", "Летит медленно"],
   book: "Книга добычи",
@@ -641,6 +663,8 @@ const T = {
   ]
 },
 "vi": {
+  places: ["Sa mạc", "Bờ sông Nhật Bản"],
+  stepPlace: "Ở màn hình chọn chim, bạn có thể đổi giữa sa mạc và bờ sông Nhật Bản. Mỗi nơi có con mồi riêng. Địa điểm của bầu trời hôm nay thay đổi theo ngày.",
   quarry: ["Chim trĩ", "Vịt", "Ngỗng", "Sơn ca", "Chim sẻ", "Thỏ", "Chim cút", "Bồ câu", "Gà cát", "Gà gô", "Diệc", "Quạ", "Ác là", "Sáo", "Chim hoét", "Chim dẽ giun", "Kịch", "Sóc"],
   habits: ["Chạy thẳng", "Vừa chạy vừa lượn", "Bay ngoằn ngoèo", "Trốn rất nhanh", "Chạy trên đất và rẽ gấp", "Bay chậm"],
   book: "Sổ con mồi",
@@ -699,6 +723,8 @@ const T = {
   ]
 },
 "tr": {
+  places: ["Çöl", "Japon nehir kıyısı"],
+  stepPlace: "Şahini seçerken çöl ile bir Japon nehir kıyısı arasında geçiş yapabilirsin. Her yerin kendi avları vardır. Bugünün göğünün yeri günden güne değişir.",
   quarry: ["Sülün", "Ördek", "Kaz", "Tarla kuşu", "Serçe", "Tavşan", "Bıldırcın", "Güvercin", "Bağırtlak", "Keklik", "Balıkçıl", "Karga", "Saksağan", "Sığırcık", "Ardıç kuşu", "Su çulluğu", "Saz tavuğu", "Sincap"],
   habits: ["Düz kaçar", "Kıvrılarak kaçar", "Zikzak uçar", "Çabuk saklanır", "Yerde koşar, aniden döner", "Yavaş uçar"],
   book: "Av defteri",
@@ -757,6 +783,8 @@ const T = {
   ]
 },
 "th": {
+  places: ["ทะเลทราย", "ริมแม่น้ำญี่ปุ่น"],
+  stepPlace: "ในหน้าเลือกเหยี่ยว คุณสลับระหว่างทะเลทรายกับริมแม่น้ำในญี่ปุ่นได้ แต่ละที่มีเหยื่อต่างกัน สถานที่ของท้องฟ้าวันนี้เปลี่ยนไปตามวัน",
   quarry: ["ไก่ฟ้า", "เป็ด", "ห่าน", "นกจาบฝน", "นกกระจอก", "กระต่าย", "นกคุ่ม", "นกพิราบ", "ไก่ทราย", "นกกระทา", "นกกระสา", "อีกา", "นกสาลิกาปากดำ", "นกกิ้งโครง", "นกเดินดง", "นกปากซ่อม", "นกอีล้ำ", "กระรอก"],
   habits: ["หนีเป็นเส้นตรง", "หนีพลางเลี้ยวโค้ง", "บินซิกแซก", "ซ่อนตัวเร็ว", "วิ่งบนพื้นและหักเลี้ยวกะทันหัน", "บินช้า"],
   book: "สมุดเหยื่อ",
@@ -815,6 +843,8 @@ const T = {
   ]
 },
 "ar": {
+  places: ["الصحراء", "ضفة نهر يابانية"],
+  stepPlace: "عند اختيار الصقر يمكنك التبديل بين الصحراء وضفة نهر في اليابان. لكل مكان طرائده. ويتغير مكان سماء اليوم من يوم إلى آخر.",
   quarry: ["تدرج", "بطة", "إوزة", "قبّرة", "عصفور", "أرنب", "سمّان", "حمامة", "قطا", "حجل", "بلشون", "غراب", "عقعق", "زرزور", "سمنة", "شنقب", "دجاجة الماء", "سنجاب"],
   habits: ["يهرب في خط مستقيم", "يهرب منعطفًا", "يطير متعرجًا", "يختبئ بسرعة", "يركض على الأرض وينعطف فجأة", "يطير ببطء"],
   book: "دفتر الطرائد",
@@ -874,6 +904,8 @@ const T = {
   ]
 },
 "hi": {
+  places: ["रेगिस्तान", "जापानी नदी तट"],
+  stepPlace: "बाज़ चुनते समय आप रेगिस्तान और जापान के नदी तट के बीच बदल सकते हैं। हर जगह का शिकार अलग है। आज के आसमान की जगह दिन के अनुसार बदलती है।",
   quarry: ["फ़ेज़ेंट", "बत्तख़", "कलहंस", "चंडूल", "गौरैया", "ख़रगोश", "बटेर", "कबूतर", "भटतीतर", "तीतर", "बगुला", "कौआ", "मैगपाई", "तेलियर", "कस्तूरा", "चाहा", "जलमुर्गी", "गिलहरी"],
   habits: ["सीधे भागता है", "मुड़ते हुए भागता है", "टेढ़ा-मेढ़ा उड़ता है", "जल्दी छिप जाता है", "ज़मीन पर दौड़कर अचानक मुड़ता है", "धीरे उड़ता है"],
   book: "शिकार की किताब",
@@ -932,6 +964,8 @@ const T = {
   ]
 },
 "bn": {
+  places: ["মরুভূমি", "জাপানি নদীতীর"],
+  stepPlace: "বাজপাখি বাছার সময় মরুভূমি ও জাপানের নদীতীরের মধ্যে বদলানো যায়। প্রতিটি জায়গার শিকার আলাদা। আজকের আকাশের জায়গা দিন অনুযায়ী বদলায়।",
   quarry: ["ফেজেন্ট", "হাঁস", "রাজহাঁস", "ভরত পাখি", "চড়ুই", "খরগোশ", "কোয়েল", "পায়রা", "বাটবাটে", "তিতির", "বক", "কাক", "ম্যাগপাই", "কাঠশালিক", "দামা", "কাদাখোঁচা", "জলমুরগি", "কাঠবিড়ালি"],
   habits: ["সোজা পালায়", "বাঁক নিয়ে পালায়", "এঁকেবেঁকে ওড়ে", "দ্রুত লুকায়", "মাটিতে দৌড়ে হঠাৎ মোড় নেয়", "ধীরে ওড়ে"],
   book: "শিকারের বই",
@@ -990,6 +1024,8 @@ const T = {
   ]
 },
 "ur": {
+  places: ["صحرا", "جاپانی دریا کنارہ"],
+  stepPlace: "باز چنتے وقت آپ صحرا اور جاپان کے دریا کنارے کے درمیان بدل سکتے ہیں۔ ہر جگہ کا شکار الگ ہے۔ آج کے آسمان کی جگہ دن کے حساب سے بدلتی ہے۔",
   quarry: ["فیزنٹ", "بطخ", "قاز", "چنڈول", "چڑیا", "خرگوش", "بٹیر", "کبوتر", "بھٹ تیتر", "تیتر", "بگلا", "کوا", "عقعق", "تلیر", "کستورا", "چاہا", "جل مرغی", "گلہری"],
   habits: ["سیدھا بھاگتا ہے", "مڑتے ہوئے بھاگتا ہے", "آڑا ترچھا اڑتا ہے", "جلدی چھپ جاتا ہے", "زمین پر دوڑ کر اچانک مڑتا ہے", "آہستہ اڑتا ہے"],
   book: "شکار کی کتاب",
@@ -1049,6 +1085,8 @@ const T = {
   ]
 },
 "sw": {
+  places: ["Jangwa", "Ukingo wa mto Japani"],
+  stepPlace: "Unapochagua kipanga unaweza kubadilisha kati ya jangwa na ukingo wa mto nchini Japani. Kila mahali pana mawindo yake. Mahali pa anga ya leo hubadilika kulingana na siku.",
   quarry: ["Fesanti", "Bata", "Bata bukini", "Kipozamataza", "Shomoro", "Sungura", "Tombo", "Njiwa", "Firigogo", "Kwale", "Kongoti", "Kunguru", "Magpai", "Kwenzi", "Kiruwiji", "Sululu", "Kukuziwa", "Kindi"],
   habits: ["Hukimbia moja kwa moja", "Hukimbia akipinda", "Huruka kwa zigizaga", "Hujificha haraka", "Hukimbia ardhini na kugeuka ghafla", "Huruka polepole"],
   book: "Kitabu cha mawindo",
@@ -1107,6 +1145,8 @@ const T = {
   ]
 },
 "ta": {
+  places: ["பாலைவனம்", "ஜப்பானிய ஆற்றங்கரை"],
+  stepPlace: "வல்லூறைத் தேர்ந்தெடுக்கும்போது பாலைவனத்துக்கும் ஜப்பானிய ஆற்றங்கரைக்கும் இடையே மாறலாம். ஒவ்வோர் இடத்திலும் இரை வேறுபடும். இன்றைய வானத்தின் இடம் நாளுக்கேற்ப மாறும்.",
   quarry: ["ஃபெசன்ட்", "வாத்து", "பெருவாத்து", "வானம்பாடி", "சிட்டுக்குருவி", "முயல்", "காடை", "புறா", "கல்கவுதாரி", "கவுதாரி", "நாரை", "காகம்", "மேக்பை", "சோளக்குருவி", "பூங்குருவி", "உள்ளான்", "தாழைக்கோழி", "அணில்"],
   habits: ["நேராகத் தப்பும்", "வளைந்து தப்பும்", "வளைந்து நெளிந்து பறக்கும்", "விரைவில் ஒளியும்", "தரையில் ஓடித் திடீரெனத் திரும்பும்", "மெதுவாகப் பறக்கும்"],
   book: "இரைக் கையேடு",

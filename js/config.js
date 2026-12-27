@@ -25,25 +25,26 @@ export const PREY = {
   weave: [0, 0.35, 0.8],// 曲がりながら逃げる度合い（朝、昼、夕）
   dist: [24, 31],       // 飛び出す所までの距離
   // speed 速さ、weave 曲がり方、stay 逃げている長さ、grip つかみやすさ、pts 捕まえた点の倍率、trait 図鑑の一言（i18n.js の habits の番号）、cm 体の長さ
+  // at：0 は砂漠だけ、1 は河原だけに出る。書かなければ、どちらにも出る
   // zig と every：every 秒ごとに急に折れる。run：地面を走る（跳ねる速さ）
   kinds: [
     { speed: 1, weave: 0, stay: 1, grip: 1, pts: 1, trait: 0, cm: 80 }, // キジ
-    { speed: 1.15, weave: 0, stay: 1, grip: 1, pts: 1.1, trait: 0, cm: 58 }, // カモ
-    { speed: 0.85, weave: 0, stay: 0.72, grip: 1.2, pts: 0.8, trait: 3, cm: 80 }, // ガン
+    { speed: 1.15, weave: 0, stay: 1, grip: 1, pts: 1.1, trait: 0, cm: 58, at: 1 }, // カモ
+    { speed: 0.85, weave: 0, stay: 0.72, grip: 1.2, pts: 0.8, trait: 3, cm: 80, at: 1 }, // ガン
     { speed: 1.05, weave: 0.45, stay: 1, grip: 0.9, pts: 1.3, trait: 1, cm: 17 }, // ヒバリ
     { speed: 1.2, weave: 0.6, stay: 1, grip: 0.88, pts: 1.5, trait: 1, cm: 14 }, // スズメ
     { speed: 1.05, weave: 0, stay: 1, grip: 1.05, pts: 1.4, trait: 4, cm: 45, zig: .4, every: 1.1, run: 13 }, // ウサギ
     { speed: 1.1, weave: 0, stay: 0.68, grip: 0.92, pts: 1.3, trait: 3, cm: 20 }, // ウズラ
     { speed: 1.25, weave: 0.1, stay: 1, grip: 1, pts: 1.2, trait: 0, cm: 33 }, // ハト
-    { speed: 1.28, weave: 0.25, stay: 1, grip: 1, pts: 1.3, trait: 1, cm: 35 }, // サケイ
-    { speed: 1, weave: 0, stay: 0.75, grip: 1, pts: 1.1, trait: 3, cm: 30 }, // ヤマウズラ
-    { speed: 0.72, weave: 0, stay: 1, grip: 1.25, pts: 0.7, trait: 5, cm: 95 }, // サギ
+    { speed: 1.28, weave: 0.25, stay: 1, grip: 1, pts: 1.3, trait: 1, cm: 35, at: 0 }, // サケイ
+    { speed: 1, weave: 0, stay: 0.75, grip: 1, pts: 1.1, trait: 3, cm: 30, at: 0 }, // ヤマウズラ
+    { speed: 0.72, weave: 0, stay: 1, grip: 1.25, pts: 0.7, trait: 5, cm: 95, at: 1 }, // サギ
     { speed: 0.92, weave: 0.45, stay: 1, grip: 1.1, pts: 1, trait: 1, cm: 50 }, // カラス
     { speed: 0.95, weave: 0.55, stay: 1, grip: 1, pts: 1.1, trait: 1, cm: 45 }, // カササギ
     { speed: 1.15, weave: 0.5, stay: 1, grip: 0.92, pts: 1.3, trait: 1, cm: 24 }, // ムクドリ
     { speed: 1.1, weave: 0.4, stay: 1, grip: 0.92, pts: 1.3, trait: 1, cm: 24 }, // ツグミ
-    { speed: 1.15, weave: 0, stay: 1, grip: 1, pts: 1.6, trait: 2, cm: 27, zig: .42, every: .95 }, // シギ
-    { speed: 0.82, weave: 0, stay: 0.7, grip: 1.05, pts: 0.9, trait: 3, cm: 32 }, // バン
+    { speed: 1.15, weave: 0, stay: 1, grip: 1, pts: 1.6, trait: 2, cm: 27, zig: .42, every: .95, at: 1 }, // シギ
+    { speed: 0.82, weave: 0, stay: 0.7, grip: 1.05, pts: 0.9, trait: 3, cm: 32, at: 1 }, // バン
     { speed: 1, weave: 0, stay: 0.9, grip: 1, pts: 1.6, trait: 4, cm: 22, zig: .42, every: .85, run: 17 }, // リス
   ],
 };

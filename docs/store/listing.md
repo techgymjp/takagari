@@ -24,7 +24,7 @@ Play Console の「ストアの掲載情報」に貼り付けて使います。�
 
 ```
 放した鷹が、戻ってくるとは限らない。
-砂漠に立つ鷹匠になり、鷹を空へ放し、急降下させ、もう一度自分の腕へ呼び戻す3Dゲームです。
+砂漠や日本の河原に立つ鷹匠になり、鷹を空へ放し、急降下させ、もう一度自分の腕へ呼び戻す3Dゲームです。
 
 ■ 遊び方は指1本
 ・上へはじいて、鷹を放す
@@ -74,7 +74,7 @@ Release your falcon, send it diving, and whistle it back to your arm.
 
 ```
 You release the falcon. It may not come back.
-Stand in the desert as a falconer: send your bird into the sky, dive on the quarry, then call it home to your arm.
+Stand in the desert or on a Japanese riverbank as a falconer: send your bird into the sky, dive on the quarry, then call it home to your arm.
 
 ■ Play with one finger
 • Swipe up to release the falcon

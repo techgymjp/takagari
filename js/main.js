@@ -6,6 +6,7 @@ import { scene as musicFor } from './music.js';
 import { mix, ss, rng } from './kit.js';
 import { createFalcon } from './falcon.js';
 import { createWorld, createFalconer, ground } from './world.js';
+import { near } from './river.js';
 import { createPrey } from './prey.js';
 import { createFx } from './fx.js';
 import * as photo from './photo.js';
@@ -37,7 +38,7 @@ addEventListener('resize', resize);
 const flat = matchMedia('(max-height:520px)'); let off = 0, shift = 0;
 function aside() { const e = s.screen === 'select' || s.screen === 'result' ? $(s.screen) : $('card'); off = flat.matches && !e.hidden ? e.offsetWidth / 2 + 8 : 0; shift = shift || .01; }
 
-const world = createWorld(scene, mobile), man = createFalconer(mobile), kind0 = clamp(+(store.get('kind') ?? 1) || 0, 0, 2) | 0, bird = createFalcon(mobile, kind0), prey = createPrey(), fx = createFx(scene, camera, mobile);
+const world = createWorld(scene, mobile), man = createFalconer(mobile), kind0 = clamp(+(store.get('kind') ?? 1) || 0, 0, 2) | 0, bird = createFalcon(mobile, kind0), prey = createPrey(), fx = createFx(scene, camera, mobile, world.dust);
 scene.add(man.root, bird.root, prey.root);
 const halo = new THREE.Mesh(new THREE.RingGeometry(.93, 1, 40), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, depthTest: false, fog: false })); halo.renderOrder = 5; scene.add(halo);
 
@@ -54,7 +55,7 @@ const s = {
   u: 0, dur: 1, p0: V(), v0: V(), raise: 0, whistle: 0, dip: 0, dipV: 0, armDrop: 0, armV: 0, yaw: 0, chase: 0, shake: 0,
   perchT: 0, roused: false, bellT: 0, hood: 0,
   kind: kind0, K: KINDS[kind0], redo: 0, daily: '', rnd: Math.random, plan: null, wind: V(), bond: 0,
-  flight: 0, tod: 0, todTo: 0, log: [], cur: null,
+  place: +store.get('place') === 1 ? 1 : 0, flight: 0, tod: 0, todTo: 0, log: [], cur: null,
   prey: { on: false, wait: 0, n: 0, k: 0, K: PREY.kinds[0], t: 0, x: 0, z: 0, dir: 0, spd: 5, rustled: false, flapT: 0 },
 };
 const pos = V(0, RECALL.height, -20), vel = V(), prev = V(), a = V(), b = V(), c = V(), fist = V(0, 1.6, -.6), target = V(), chaseDir = V(0, 0, -1);
@@ -83,18 +84,22 @@ function wear(k) { s.kind = k; s.K = KINDS[k]; bird.wear(k); s.bond = s.daily ? 
 const today = () => { const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
 function plan(key) {
   const r = rng(key * 7 % 2147483646 + 1); for (let i = 0; i < 9; i++) r();
-  return { kind: Math.floor(r() * 3), seed: Math.floor(r() * 1e9) + 1, wind: [0, 1, 2].map(() => { const a = r() * 6.283, v = mix(WIND.min, WIND.max, r()); return [Math.cos(a) * v, Math.sin(a) * v]; }), prey: [0, 1, 2].flatMap(() => draw(r)) };
+  const place = s.daily ? (key % 100 + Math.floor(key / 100)) % 2 : s.place;   // 「今日の空」の舞台は、日替わり
+  return { place, kind: Math.floor(r() * 3), seed: Math.floor(r() * 1e9) + 1, wind: [0, 1, 2].map(() => { const a = r() * 6.283, v = mix(WIND.min, WIND.max, r()); return [Math.cos(a) * v, Math.sin(a) * v]; }), prey: [0, 1, 2].flatMap(() => draw(r, place)) };
 }
 // 1回の飛行に出る獲物を、重ならないように選ぶ。ふだんの日は、まだ図鑑にない獲物が出やすい
-function draw(r) {
-  const bag = PREY.kinds.map((_, i) => i);
+function draw(r, place) {
+  const bag = PREY.kinds.map((_, i) => i).filter(i => (PREY.kinds[i].at ?? place) === place);
   return Array.from({ length: 6 }, () => { const side = r(), far = r(); let i = Math.floor(r() * bag.length); const j = Math.floor(r() * bag.length); if (!s.daily && book[bag[i]] && !book[bag[j]]) i = j; return [side, far, bag.splice(i, 1)[0]]; });
 }
 let book = []; try { book = JSON.parse(store.get('book')) || []; } catch {}
 book = PREY.kinds.map((_, i) => +book[i] || 0);
+// 舞台を替える。景色、服、曲、川の音がそろって替わる
+function setPlace(p) { s.place = p; world.setPlace(p); man.dress(p); snd.setPlace(p); }
+const myPlace = () => +store.get('place') === 1 ? 1 : 0;
 function setWind() { const w = s.daily ? s.plan.wind[s.flight] : [0, 0]; s.wind.set(w[0], 0, w[1]); }
 function begin(daily, log = []) {   // 1日の始まり
-  s.daily = daily ? today() : ''; s.redo = 0; s.plan = plan(daily ? s.daily : Math.floor(Math.random() * 1e8));
+  s.daily = daily ? today() : ''; s.redo = 0; if (!daily) setPlace(myPlace()); s.plan = plan(daily ? s.daily : Math.floor(Math.random() * 1e8)); if (daily) setPlace(s.plan.place);
   wear(daily ? s.plan.kind : clamp(+(store.get('kind') ?? 1) || 0, 0, 2) | 0);
   photo.reset(); s.log = [...log]; s.flight = s.todTo = s.tod = log.length; world.setTime(s.tod); sit(); s.hood = 1; bird.hood.visible = true; ready();
   setScreen('play');
@@ -199,6 +204,7 @@ function stepPrey(dt) {
   const turn = P.K.zig ? P.K.zig * (zi % 2 ? -1 : 1) * mix(-1, 1, zi ? ss(0, .16, zz - zi) : 1) : .3 * Math.sin(P.t * 1.7 + P.n) * (Math.max(PREY.weave[s.flight], P.K.weave) + P.K.weave * .2) * 2, w = P.dir * (1.35 + turn);
   const vx = Math.sin(w), vz = -Math.cos(w), sp = P.spd * out * ss(-.3, .5, P.t);
   P.x += vx * sp * dt; P.z += vz * sp * dt;
+  if (P.K.run && s.place) P.z = Math.max(P.z, near(P.x) + 5);   // 地面を走るものは、川へ入らない
   const g = ground(P.x, P.z), up = ss(0, .6, P.t) * (s.phase === 'recall' ? 1 + P.t * .5 : 1);
   const hop = Math.max(0, Math.sin(P.t * P.K.run - .6));
   if (P.K.run) { prey.root.position.set(P.x, g + .22 + hop * .5, P.z); prey.root.rotation.set(-Math.cos(P.t * P.K.run - .6) * .28, Math.atan2(vx, vz), 0, 'YXZ'); }
@@ -438,7 +444,7 @@ function step(dt) {
   if (s.slowmo > 0) { s.slowmo -= dt; dt *= .12; }
   s.time += dt;
   if (s.tod !== s.todTo) { const d = s.todTo - s.tod; s.tod = Math.abs(d) < .005 ? s.todTo : s.tod + Math.sign(d) * Math.min(Math.abs(d), dt * .7); world.setTime(s.tod); }
-  stepMan(dt); stepPrey(dt); stepBird(dt); stepCam(dt); stepMarks(dt);
+  world.step(s.time); stepMan(dt); stepPrey(dt); stepBird(dt); stepCam(dt); stepMarks(dt);
   if (s.screen === 'play') {
     if (s.phase === 'recall' && s.mode !== 'launch') s.clock += dt;
     if (s.phase === 'ready') { s.readyT += dt; if ($('flick').hasAttribute('hidden') && s.hood <= 0) setHud(); }
@@ -501,12 +507,13 @@ function showResult() {
 }
 function drawLang() {
   $('privacy').href = 'https://techgym.jp/privacy-policy' + (lang() === 'ja' ? '/' : '-en/');
-  const h = t('steps'), list = [h[desktop ? 1 : 0], h[2], h[3], h[desktop ? 5 : 4] + (/ja|zh|th/.test(lang()) && lang() !== 'th' ? '' : ' ') + h[6], h[7], h[8], t('stepPrey'), t('stepBond'), t('stepDaily')];
+  const h = t('steps'), list = [h[desktop ? 1 : 0], h[2], h[3], h[desktop ? 5 : 4] + (/ja|zh|th/.test(lang()) && lang() !== 'th' ? '' : ' ') + h[6], h[7], h[8], t('stepPrey'), t('stepPlace'), t('stepBond'), t('stepDaily')];
   $('steps').replaceChildren(...list.map(x => Object.assign(document.createElement('li'), { textContent: x })));
   $('start').textContent = t(ok ? 'start' : 'loading');
 }
 function goHome() {
   held = false; s.phase = ''; s.slowmo = 0; s.prey.on = false; prey.root.visible = false; fx.mark.visible = false; if (s.hood) { s.hood = 0; bird.hood.visible = false; }
+  if (s.place !== myPlace()) setPlace(myPlace());
   if (s.daily) { s.daily = ''; s.rnd = Math.random; wear(clamp(+(store.get('kind') ?? 1) || 0, 0, 2) | 0); } s.todTo = 0; setScreen('title'); if (s.mode !== 'circle') { s.R = RECALL.radius; s.H = RECALL.height; s.D = RECALL.dist; launch(RETURN.launch, -.9); } nextWait(); snd.setWhistle(false);
 }
 
@@ -542,7 +549,8 @@ function drawKind() {
   $('kBond').replaceChildren(...BOND.steps.map((_, i) => { const e = document.createElement('i'); if (i < s.bond) e.className = 'on'; return e; }));
 }
 function choose(d) { wear((s.kind + d + 3) % 3); store.set('kind', s.kind); s.perchT = .55; s.roused = true; snd.play('flap', .5); snd.ring(.4, 0); drawKind(); }
-$('start').onclick = () => cut(() => { s.daily = ''; s.phase = ''; wear(s.kind); sit(); setHud(); drawKind(); setScreen('select'); });
+function drawPlace() { $('places').replaceChildren(...t('places').map((x, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = x; b.setAttribute('aria-pressed', i === s.place); b.onclick = () => { if (i !== s.place) cut(() => { store.set('place', i); setPlace(i); drawPlace(); }); }; return b; })); }
+$('start').onclick = () => cut(() => { drawPlace(); s.daily = ''; s.phase = ''; wear(s.kind); sit(); setHud(); drawKind(); setScreen('select'); });
 $('kPrev').onclick = () => choose(-1); $('kNext').onclick = () => choose(1);
 $('kGo').onclick = $('again').onclick = () => withAd(() => cut(() => begin(false)));
 $('kBack').onclick = () => goHome();
@@ -550,7 +558,7 @@ $('dailyBtn').onclick = () => {
   let d; try { d = JSON.parse(store.get('daily')); } catch {}
   const same = d && d.day === today() && Array.isArray(d.log), done = same && d.log.length > 2;
   (done ? f => f() : withAd)(() => cut(() => {
-    if (done) { s.daily = d.day; s.plan = plan(d.day); s.log = d.log; s.redo = 0; photo.reset(); s.phase = ''; wear(s.plan.kind); sit(); setHud(); showResult(); }   // 今日の分は済んでいる
+    if (done) { s.daily = d.day; s.plan = plan(d.day); setPlace(s.plan.place); s.log = d.log; s.redo = 0; photo.reset(); s.phase = ''; wear(s.plan.kind); sit(); setHud(); showResult(); }   // 今日の分は済んでいる
     else begin(true, same ? d.log : []);
   }));
 };
@@ -577,12 +585,13 @@ function picture(k, known) {
   renderer.setScissorTest(false); renderer.setViewport(0, 0, innerWidth, innerHeight);
   return studio.pics[id] = c;
 }
+const where = K => K.at === undefined ? t('places').join(' / ') : t('places')[K.at];   // 会える場所
 function openBook() {
   $('bookN').textContent = `${num(book.filter(Boolean).length, 0)} / ${num(book.length, 0)}`;
   $('bookList').replaceChildren(...PREY.kinds.map((K, k) => {
     const li = document.createElement('li'), n = book[k], add = (tag, x) => { const e = document.createElement(tag); e.textContent = x; li.append(e); };
-    li.append(picture(k, n > 0)); if (!n) { li.className = 'yet'; add('b', '？'); return li; }
-    add('b', t('quarry')[k]); add('span', t('habits')[K.trait]); add('span', `${unit(K.cm, 'centimeter')} · ×${num(K.pts)}`); add('i', t('caught', num(n, 0))); return li;
+    li.append(picture(k, n > 0)); if (!n) { li.className = 'yet'; add('b', '？'); add('span', where(K)); return li; }
+    add('b', t('quarry')[k]); add('span', t('habits')[K.trait]); add('span', `${unit(K.cm, 'centimeter')} · ×${num(K.pts)}`); add('span', where(K)); add('i', t('caught', num(n, 0))); return li;
   }));
   $('book').hidden = false; sync(); $('bookClose').focus({ preventScroll: true }); $('book').scrollTop = 0;
 }
@@ -623,14 +632,15 @@ document.addEventListener('visibilitychange', () => { release(); if (document.hi
 
 /* ---------- 準備。音と描画の用意が済んでから、開始ボタンを押せるようにする ---------- */
 setLang(detect()); $('lang').value = lang(); drawLang();
-resize(); stepMan(.016); stepBird(.016); stepCam(.016, true); stepMarks(.016);
+setPlace(s.place); world.step(0); resize(); stepMan(.016); stepBird(.016); stepCam(.016, true); stepMarks(.016);
 // 隠れている部品も含めて、先に描画の準備をすませる
 const hid = []; scene.traverse(o => { if (!o.visible) { hid.push(o); o.visible = true; } });
 renderer.compile(scene, camera); renderer.render(scene, camera);
 hid.forEach(o => o.visible = false);
 sync(); requestAnimationFrame(frame);
-snd.prepare().catch(e => console.warn('audio', e)).then(() => { drawSound(); ok = true; $('start').disabled = $('dailyBtn').disabled = false; drawLang();
+snd.prepare(s.place).catch(e => console.warn('audio', e)).then(() => { drawSound(); ok = true; $('start').disabled = $('dailyBtn').disabled = false; drawLang();
   // ほかの鷹の模様は、題名の画面の間に1羽ずつ描いておく
-  const rest = [0, 1, 2].filter(k => k !== kind0), next = () => { if (!rest.length) return; if (s.screen !== 'play') bird.warm(rest.shift()); setTimeout(next, 900); }; setTimeout(next, 1200);
+  // もう一つの舞台も、同じように先に作っておく
+  const rest = [() => snd.prepareOther(1 - s.place), () => { const o = world.ready(), v = o.visible; o.visible = true; renderer.compile(scene, camera); o.visible = v; }, ...[0, 1, 2].filter(k => k !== kind0).map(k => () => bird.warm(k))], next = () => { if (!rest.length) return; if (s.screen !== 'play') rest.shift()(); setTimeout(next, 900); }; setTimeout(next, 1200);
 });
-if (new URLSearchParams(location.search).has('debug')) window.game = { s, prey, book, openBook, tt: t, photo, capture, world, ease, setLevel: v => { level = v; resize(); ease(); }, showCard, showResult, plan, begin, choose, setScreen, drawLang, press, release, cast, dive, nextFlight, groundAt, step, snd, pos, renderer, camera, bird, V, render: () => renderer.render(scene, camera), Ads, pause: v => { frozen = v; sync(); } }; // @web-only
+if (new URLSearchParams(location.search).has('debug')) window.game = { s, setPlace, prey, book, openBook, tt: t, photo, capture, world, ease, setLevel: v => { level = v; resize(); ease(); }, showCard, showResult, plan, begin, choose, setScreen, drawLang, press, release, cast, dive, nextFlight, groundAt, step, snd, pos, renderer, camera, bird, V, render: () => renderer.render(scene, camera), Ads, pause: v => { frozen = v; sync(); } }; // @web-only

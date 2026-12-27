@@ -1,10 +1,13 @@
-// 朝の砂漠と鷹匠。光と影は頂点の色に焼き込み、毎コマの影の計算をしない（スマホで軽くするため）。
+// 舞台（空、光、砂漠）と鷹匠。日本の河原は river.js にある。光と影は頂点の色に焼き込み、毎コマの影の計算をしない（スマホで軽くするため）。
 import * as THREE from '../vendor/three.min.js';
+import { createRiver, bank, wet } from './river.js';
 import { mix, ss, rng, noise, pixelTex, canvasTex, lit, merge } from './kit.js';
 
 // 風上はなだらか、風下は急に落ちる砂丘。頂の線は鋭くする
 const dune = t => { t -= Math.floor(t); return t < .72 ? Math.pow(t / .72, 1.55) : Math.pow(1 - (t - .72) / .28, 1.45); };
-export function ground(x, z) {
+let place = 0;   // 0 砂漠、1 日本の河原
+export const ground = (x, z) => place ? bank(x, z) : dunes(x, z);
+function dunes(x, z) {
   const r = Math.hypot(x, z), wx = x + 10 * Math.sin(z * .037) + 4 * Math.sin(z * .083 + 1), wz = z + 9 * Math.sin(x * .031 + 2) + 3 * Math.sin(x * .071);
   let h = 3.6 * dune((wx * .62 + wz * .78) / 58 + .3) * (.7 + .3 * Math.sin(x * .03 + 1)) + .5 * Math.sin(wx * .19 + wz * .07) * Math.sin(wz * .13);
   h *= ss(12, 78, r);   // 狩りをする手前は平らにし、狙う地面が隠れないようにする
@@ -34,13 +37,14 @@ export function createWorld(scene, low) {
         #include <colorspace_fragment>
       }` })); sky.renderOrder = -10; sky.frustumCulled = false; scene.add(sky);
 
+  const desert = new THREE.Group(); scene.add(desert); let river = null, weak = false;
   // 砂地：見る人を中心にした円形の網。遠い稜線まで細かさがそろう
   const NA = low ? 180 : 288, NR = low ? 92 : 140, CZ = 4, span = Math.PI, pos = [], col = [], uv = [], idx = [];
   const L = new THREE.Vector3(.8, .4, -.42).normalize(), n = new THREE.Vector3(), alb = [.69, .49, .305], sunC = [1.5, 1.2, .88], amb = [.36, .38, .47];
   for (let j = 0; j <= NR; j++) for (let i = 0; i <= NA; i++) {
-    const a = mix(-span, span, i / NA), r = .6 * Math.pow(400 / .6, j / NR), x = Math.sin(a) * r, z = CZ - Math.cos(a) * r, h = ground(x, z), e = .25 + r * .008;
-    n.set(ground(x - e, z) - ground(x + e, z), 2 * e, ground(x, z - e) - ground(x, z + e)).normalize();
-    let vis = 1; if (r > 9) for (let k = 1; k < 9; k++) { const t = k * k * .9 + 1.2; vis = Math.min(vis, ss(-.5, .35, h + L.y * t * 1.0 - ground(x + L.x * t, z + L.z * t))); if (vis === 0) break; }
+    const a = mix(-span, span, i / NA), r = .6 * Math.pow(400 / .6, j / NR), x = Math.sin(a) * r, z = CZ - Math.cos(a) * r, h = dunes(x, z), e = .25 + r * .008;
+    n.set(dunes(x - e, z) - dunes(x + e, z), 2 * e, dunes(x, z - e) - dunes(x, z + e)).normalize();
+    let vis = 1; if (r > 9) for (let k = 1; k < 9; k++) { const t = k * k * .9 + 1.2; vis = Math.min(vis, ss(-.5, .35, h + L.y * t * 1.0 - dunes(x + L.x * t, z + L.z * t))); if (vis === 0) break; }
     const d = Math.max(0, n.dot(L)) * vis, tone = .93 + .14 * noise(x / 90 + 9, z / 90 + 9, 40);
     for (let c = 0; c < 3; c++) col.push(alb[c] * tone * (sunC[c] * d * 1.25 + amb[c] * (.55 + .45 * n.y) + [.13, .06, .025][c]));
     pos.push(x, h, z); uv.push(x / 2.6, z / 2.6);
@@ -59,7 +63,7 @@ export function createWorld(scene, low) {
     float nearK = 1. - smoothstep(6., 55., vFogDepth);
     float sh = 1. + rip * (.12 + .7 * nearK) * (.35 + .9 * big.b) + mid * .16 * smoothstep(4., 30., vFogDepth) + grain * .3 * nearK + (big.b - .5) * .22;
     diffuseColor.rgb *= mix(vec3(1.03,.96,.98), vec3(1.), smoothstep(.7,1.1,sh)) * sh;`); };
-  const sand = new THREE.Mesh(tg, sandM); sand.frustumCulled = false; scene.add(sand);
+  const sand = new THREE.Mesh(tg, sandM); sand.frustumCulled = false; desert.add(sand);
 
   // 岩：角のとれた岩を砂に半分うずめる
   const rnd = rng(7), ico = new THREE.IcosahedronGeometry(1, low ? 2 : 3), rocks = [], v = new THREE.Vector3();
@@ -68,21 +72,21 @@ export function createWorld(scene, low) {
     for (let k = 0; k < P.count; k++) { v.fromBufferAttribute(P, k); const a = Math.sin(v.x * 2.3 + o) * Math.cos(v.y * 2.9 + o * 2) + .5 * Math.sin(v.z * 5.1 + v.x * 3 + o), m = .84 + .15 * a - .12 * Math.max(0, v.y - .45) + .035 * Math.sin(v.x * 13 + o) * Math.sin(v.y * 17) + .02 * Math.sin(v.y * 31 + v.x * 4); P.setXYZ(k, v.x * m, v.y * m, v.z * m); }
     g.computeVertexNormals();
     const a = (rnd() - .5) * 2.3, r = 24 + rnd() * 62, x = Math.sin(a) * r, z = -Math.cos(a) * r, s = .25 + rnd() * rnd() * 1.5;
-    rocks.push([g, new THREE.Color().setHSL(.055 + rnd() * .02, .3 + rnd() * .1, .3 + rnd() * .08), [x, ground(x, z) + s * .08, z], [s * 1.5, s * .8, s * 1.1], [0, rnd() * 6, 0]]);
+    rocks.push([g, new THREE.Color().setHSL(.055 + rnd() * .02, .3 + rnd() * .1, .3 + rnd() * .08), [x, dunes(x, z) + s * .08, z], [s * 1.5, s * .8, s * 1.1], [0, rnd() * 6, 0]]);
   }
-  const rockM = lit({ vertexColors: true }, .5); scene.add(new THREE.Mesh(merge(rocks), rockM));
+  const rockM = lit({ vertexColors: true }, .5); desert.add(new THREE.Mesh(merge(rocks), rockM));
 
   // 枯れ草：根もとが太く、先がしなる
   const gp = [], gc = [], tufts = low ? 34 : 70, quad = (a, b, c, d, k0, k1) => { gp.push(...a, ...b, ...c, ...b, ...d, ...c); for (const k of [k0, k0, k1, k0, k1, k1]) gc.push(.42 * k, .3 * k, .13 * k); };
   for (let i = 0; i < tufts; i++) {
-    const a = (rnd() - .5) * 2.6, r = 6.5 + rnd() * 40, x = Math.sin(a) * r, z = -Math.cos(a) * r, y = ground(x, z) - .03, size = .5 + rnd() * .8;
+    const a = (rnd() - .5) * 2.6, r = 6.5 + rnd() * 40, x = Math.sin(a) * r, z = -Math.cos(a) * r, y = dunes(x, z) - .03, size = .5 + rnd() * .8;
     for (let k = 0; k < (low ? 14 : 22); k++) {
       const b = rnd() * 6.28, l = (.25 + rnd() * .45) * size, lean = .25 + rnd() * .8, w = .0065 + r * .00025, dx = Math.cos(b), dz = Math.sin(b); let pa, pb;
       for (let j = 0; j <= 3; j++) { const u = j / 3, o = lean * l * u * u, hh = l * u * (1 - .28 * u * lean), ww = w * (1 - u * .85), A = [x + dx * o - dz * ww, y + hh, z + dz * o + dx * ww], B = [x + dx * o + dz * ww, y + hh, z + dz * o - dx * ww]; if (j) quad(pa, pb, A, B, .45 + (u - 1 / 3) * .9, .45 + u * .9); pa = A; pb = B; }
     }
   }
   const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(gp, 3)); gg.setAttribute('color', new THREE.Float32BufferAttribute(gc, 3));
-  const grassM = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }); const grass = new THREE.Mesh(gg, grassM); scene.add(grass);
+  const grassM = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }); const grass = new THREE.Mesh(gg, grassM); desert.add(grass);
 
   const hemi = new THREE.HemisphereLight(0xc4d8ec, 0xe0a878, 1.75); scene.add(hemi);
   const dl = new THREE.DirectionalLight(0xffdcae, 2.7); dl.position.set(9, 6, 3.5); scene.add(dl);
@@ -95,24 +99,38 @@ export function createWorld(scene, low) {
   const foot = sh(blob, .55); foot.position.set(-1.2, .03, .3); foot.scale.set(4.4, 1, 1.2);
 
   // 朝0、昼1、夕2。途中の値はなめらかにつなぐ
-  const day = [
+  const DAY = [[
     { haze: [.87, .58, .35], c1: [.60, .62, .60], c2: [.22, .42, .58], c3: [.055, .17, .33], glow: [1, .62, .28], cl: [1, .84, .7], sand: [1, 1, 1], sun: [95, 48, -370], light: [1, .72, .43], lp: 2.7, hp: 1.75, sh: .62 },
     { haze: [.72, .72, .66], c1: [.45, .62, .74], c2: [.13, .36, .62], c3: [.035, .15, .40], glow: [.5, .45, .35], cl: [1, 1, 1], sand: [1.1, 1.16, 1.24], sun: [120, 420, -190], light: [1, .93, .82], lp: 3, hp: 2.1, sh: .7 },
     { haze: [.86, .33, .14], c1: [.72, .30, .22], c2: [.27, .17, .30], c3: [.045, .05, .17], glow: [1.1, .42, .12], cl: [1, .42, .3], sand: [1.02, .72, .62], sun: [70, 22, -370], light: [1, .47, .22], lp: 2.6, hp: 1.35, sh: .55 },
-  ];
+  ], [   // 河原：朝もや、澄んだ昼、夕焼け
+    { haze: [.74, .68, .60], c1: [.58, .67, .72], c2: [.30, .50, .66], c3: [.10, .27, .47], glow: [.55, .4, .2], cl: [1, .93, .84], sand: [.98, .95, .9], sun: [95, 62, -370], light: [1, .82, .6], lp: 2.6, hp: 1.8, sh: .5 },
+    { haze: [.68, .78, .84], c1: [.45, .66, .82], c2: [.15, .41, .70], c3: [.04, .19, .47], glow: [.45, .45, .4], cl: [1, 1, 1], sand: [1.12, 1.16, 1.14], sun: [120, 420, -190], light: [1, .96, .88], lp: 3, hp: 2.2, sh: .6 },
+    { haze: [.90, .46, .25], c1: [.78, .42, .30], c2: [.33, .24, .37], c3: [.06, .07, .20], glow: [1.1, .5, .16], cl: [1, .5, .36], sand: [.94, .66, .52], sun: [70, 40, -370], light: [1, .52, .27], lp: 2.4, hp: 1.35, sh: .45 },
+  ]];
   const at = (a, b, k, u, o) => o.set(...a[k].map((v, i) => mix(v, b[k][i], u)));
+  let now = 0;
   function setTime(x) {
+    now = x; const day = DAY[place];
     const i = Math.min(1, Math.floor(x)), u = x - i, a = day[i], b = day[i + 1], h = a.haze.map((v, j) => mix(v, b.haze[j], u));
     haze.setRGB(...h); scene.fog.color.copy(haze);
     for (const k of ['c1', 'c2', 'c3', 'glow', 'cl']) at(a, b, k, u, skyU[k].value);
     at(a, b, 'sun', u, skyU.sun.value).normalize();
-    const s = a.sand.map((v, j) => mix(v, b.sand[j], u)); sandM.color.setRGB(...s); grassM.color.setRGB(...s); rockM.color.setRGB(...s);
+    const s = a.sand.map((v, j) => mix(v, b.sand[j], u)); sandM.color.setRGB(...s); grassM.color.setRGB(...s); rockM.color.setRGB(...s); if (place) river.setTime(s, skyU);
     dl.color.setRGB(...a.light.map((v, j) => mix(v, b.light[j], u))); dl.intensity = mix(a.lp, b.lp, u); hemi.intensity = mix(a.hp, b.hp, u); shadow.material.opacity = mix(a.sh, b.sh, u);
   }
   setTime(0);
+  // 使う時に初めて作り、あとは切り替えるだけにする
+  function ready() { if (!river) { river = createRiver(low, haze); river.root.visible = false; scene.add(river.root); if (weak) river.lite(); } return river.root; }
+  function setPlace(p) {
+    if (p) ready(); place = p; desert.visible = !p; if (river) river.root.visible = !!p;
+    scene.fog.near = p ? 45 : 40; scene.fog.far = p ? 460 : 330; foot.position.y = p ? .05 : .03;
+    hemi.groundColor.setHex(p ? 0x8d8a5c : 0xe0a878); shadow.material.color.setHex(p ? 0x20261c : 0x4a2a2c); foot.material.color.copy(shadow.material.color); setTime(now);
+  }
+  const dust = (x, z) => !place ? 0xdcb083 : wet(x, z) ? 0xeaf2f4 : 0xb9ab82;   // 舞い上がるものの色。川ではしぶき
   // 弱い端末では、草を減らし、砂の細かな模様を省く
-  const lite = () => { gg.setDrawRange(0, Math.floor(gg.attributes.position.count / 3 / 3) * 3); sandT.anisotropy = 1; sandT.needsUpdate = true; };
-  return { shadow, setTime, lite };
+  const lite = () => { weak = true; river?.lite(); gg.setDrawRange(0, Math.floor(gg.attributes.position.count / 3 / 3) * 3); sandT.anisotropy = 1; sandT.needsUpdate = true; };
+  return { shadow, setTime, lite, ready, setPlace, dust, step(t) { if (place) river.step(t); } };
 }
 
 /* ---------- 鷹匠。衣装は飾りのない無地にする ---------- */
@@ -141,11 +159,22 @@ export function createFalconer(low) {
   head.add(new THREE.Mesh(merge([[sph, 0xa9764f, [0, -.005, -.018], [.092, .122, .1]], [sph, 0xa9764f, [0, -.02, -.12], [.016, .026, .02]], [sph, 0xa9764f, [0, -.15, 0], [.058, .09, .06]]]), lit({ vertexColors: true }, .3)));
   // 頭に巻いた無地の布。肩まで垂れ、顔の側は開ける
   const wrap = lerpRows([[.002, .148], [.05, .143], [.092, .112], [.114, .06], [.119, .02], [.122, -.04], [.134, -.11], [.185, -.185], [.245, -.25], [.262, -.33]], 3), rOf = y => wrap.find(p => p[1] <= y + 1e-6)[0];
-  head.add(drape(wrap, wrapM, 1.02, (a, u, y) => {
+  const hat = new THREE.Group(); head.add(hat);   // 砂漠の頭布
+  hat.add(drape(wrap, wrapM, 1.02, (a, u, y) => {
     const low2 = ss(-.02, -.25, y), Y = y + 1.64, need = Y < 1.55 ? mix(.262, .1, ss(1.36, 1.53, Y)) + .03 : 0;   // 肩より外側を通す
     return Math.max(need - rOf(y), (Math.sin(a * 7 + .8 * Math.sin(a * 3)) * .6 + Math.sin(a * 13 + 1) * .4) * (.003 + .02 * low2) + .0035 * Math.sin(y * 95 + a * 4) * ss(.0, .06, y) + low2 * .012 * Math.abs(Math.cos(a))) + low2 * .006 * Math.sin(a * 9);
   }, -Math.PI * .74, Math.PI * .74, 72));
-  const band = new THREE.Mesh(new THREE.TorusGeometry(.121, .0095, 7, 36), cloth(0xb79f78)); band.rotation.x = Math.PI / 2 + .06; band.position.y = .048; head.add(band);
+  const band = new THREE.Mesh(new THREE.TorusGeometry(.121, .0095, 7, 36), cloth(0xb79f78)); band.rotation.x = Math.PI / 2 + .06; band.position.y = .048; hat.add(band);
+  // 河原では、短い黒髪に鳥打ち帽。えりと帯も足す
+  const japan = new THREE.Group(), feltM = cloth(0x4a4a46), dome = new THREE.SphereGeometry(1, 20, 12);
+  { const h = new THREE.Mesh(merge([[dome, 0x15110f, [0, .004, .012], [.1, .122, .102]], [sph, 0x9f7049, [.095, -.02, -.012], [.013, .028, .019]], [sph, 0x9f7049, [-.095, -.02, -.012], [.013, .028, .019]]]), lit({ vertexColors: true }, .25)); japan.add(h);
+    const c = new THREE.Mesh(dome, feltM); c.scale.set(.122, .062, .137); c.position.set(0, .088, .002); c.rotation.x = .1; japan.add(c);
+    const b = new THREE.Mesh(new THREE.TorusGeometry(.105, .012, 7, 32), feltM); b.scale.z = 1.6; b.rotation.x = Math.PI / 2 + .08; b.position.set(0, .07, .008); japan.add(b);
+    const p = new THREE.Mesh(dome, feltM); p.scale.set(.085, .01, .06); p.position.set(0, .078, -.12); p.rotation.x = -.22; japan.add(p); }
+  japan.visible = false; head.add(japan);
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(.082, .017, 8, 28), cloth(0xe9e4d8)); collar.position.set(0, 1.5, .004); collar.rotation.x = Math.PI / 2 + .12; collar.visible = false; root.add(collar);
+  const obi = drape(lerpRows([[.264, .96], [.27, 1.0], [.264, 1.05]], 2), cloth(0x8a7a5c), .78, () => 0); obi.visible = false; root.add(obi);
+  function dress(p) { japan.visible = collar.visible = obi.visible = !!p; hat.visible = !p; robeM.color.setHex(p ? 0x3d5273 : 0xdccbad); vestM.color.setHex(p ? 0x2c3442 : 0x5d4131); gloveM.color.setHex(p ? 0xb08a5a : 0x8a5430); lf.material.color.setHex(p ? 0xffe0b0 : 0xffffff); }
 
   // 腕：1本のなめらかな筒を、毎コマ曲げる
   const RS = 20, SG = 16;
@@ -188,5 +217,5 @@ export function createFalconer(low) {
     return root.localToWorld(w2.copy(fist));
   }
   const upFist = () => root.localToWorld(tmp.copy(LU).setY(LU.y + .05));
-  return { root, head, update, upFist };
+  return { root, head, update, upFist, dress };
 }

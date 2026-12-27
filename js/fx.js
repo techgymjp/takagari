@@ -2,7 +2,7 @@
 import * as THREE from '../vendor/three.min.js';
 import { canvasTex, ss } from './kit.js';
 
-export function createFx(scene, camera, low) {
+export function createFx(scene, camera, low, dustColor = () => 0xdcb083) {
   const soft = canvasTex(64, 64, (g, s) => { const r = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2); r.addColorStop(0, 'rgba(255,255,255,.8)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, s, s); });
   const dust = Array.from({ length: low ? 9 : 16 }, () => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: soft, color: 0xdcb083, transparent: true, depthWrite: false })); m.visible = false; m.v = new THREE.Vector3(); scene.add(m); return m; });
   const fg = new THREE.CircleGeometry(.05, 8).scale(.32, 1, 1), feathers = Array.from({ length: 9 }, (_, i) => { const m = new THREE.Mesh(fg, new THREE.MeshBasicMaterial({ color: i % 3 ? 0xe6d2b0 : 0x9a7650, side: THREE.DoubleSide, transparent: true })); m.visible = false; m.v = new THREE.Vector3(); scene.add(m); return m; });
@@ -14,7 +14,8 @@ export function createFx(scene, camera, low) {
   return {
     mark, lite() { few = true; },
     burst(p, big, n = 9) {
-      if (big) dust.slice(0, few ? 4 : 99).forEach(m => { m.visible = true; m.life = m.max = 1 + Math.random() * .6; m.position.set(p.x + R(1.5), p.y + .1, p.z + R(1.5)); m.v.set(R(5), 1 + Math.random() * 2.4, R(5)); m.size = big * (.8 + Math.random() * .7); });
+      const hue = dustColor(p.x, p.z);
+      if (big) dust.slice(0, few ? 4 : 99).forEach(m => { m.visible = true; m.material.color.setHex(hue); m.life = m.max = 1 + Math.random() * .6; m.position.set(p.x + R(1.5), p.y + .1, p.z + R(1.5)); m.v.set(R(5), 1 + Math.random() * 2.4, R(5)); m.size = big * (.8 + Math.random() * .7); });
       feathers.slice(0, n).forEach(m => { const s = big ? 5 : 1; m.visible = true; m.life = big ? 2.4 : 1.6; m.scale.setScalar(big ? 4 : .6); m.position.set(p.x + R(.3 * s), p.y + .2 + Math.random() * .2 * s, p.z + R(.2 * s)); m.v.set(R(1.6 * s), (.5 + Math.random() * .6) * (big ? 3.5 : 1), R(.9 * s)); });
     },
     step(dt, dive) {
